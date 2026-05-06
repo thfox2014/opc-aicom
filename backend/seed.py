@@ -1,0 +1,119 @@
+import json
+import os
+from datetime import datetime, timedelta
+from app import app
+from models import db, User, UserAsset, Task, Order, Post, ActivityLog, HomeStat, QuickAction
+
+def seed_data():
+    db_path = os.path.join(os.path.dirname(__file__), 'instance', 'opc_platform.db')
+    if os.path.exists(db_path):
+        os.remove(db_path)
+        print("Removed old database from instance folder.")
+    
+    # fallback to local folder
+    db_path_local = os.path.join(os.path.dirname(__file__), 'opc_platform.db')
+    if os.path.exists(db_path_local):
+        os.remove(db_path_local)
+        print("Removed old database from local folder.")
+
+    with app.app_context():
+        db.create_all()
+        print("Creating fresh normalized database schema...")
+
+        # 1. Create Users
+        super_builder = User(username="SuperBuilder", avatar="linear-gradient(135deg, #6C5CE7, #A29BFE)", role="AI原生创业者", vip_level="Pro", vip_days_left=45)
+        xiaoming = User(username="AIGC创造者小明", avatar="linear-gradient(135deg, #6C5CE7, #A29BFE)", role="AIGC创作者")
+        ajie = User(username="数字游民阿杰", avatar="linear-gradient(135deg, #00CEC9, #81ECEC)", role="数字游民")
+        liwei = User(username="AI创业者李薇", avatar="linear-gradient(135deg, #FD79A8, #FDCB6E)", role="AI原生创业者")
+        cici = User(username="内容IP主理人Cici", avatar="linear-gradient(135deg, #0984E3, #74B9FF)", role="内容IP主理人")
+        laowang = User(username="微创业团队老王", avatar="linear-gradient(135deg, #E17055, #FAB1A0)", role="微型创业团队")
+        
+        db.session.add_all([super_builder, xiaoming, ajie, liwei, cici, laowang])
+        db.session.commit()
+
+        # 2. Create Assets
+        asset_sb = UserAsset(user_id=super_builder.id, points=12580, coupons=5, coupons_expiring=2, compute_hours=128, compute_gpu="A100")
+        asset_xm = UserAsset(user_id=xiaoming.id, points=12580)
+        asset_lw = UserAsset(user_id=liwei.id, points=9820)
+        asset_cc = UserAsset(user_id=cici.id, points=8560)
+        asset_aj = UserAsset(user_id=ajie.id, points=6230)
+        asset_lwg = UserAsset(user_id=laowang.id, points=5120)
+        
+        db.session.add_all([asset_sb, asset_xm, asset_lw, asset_cc, asset_aj, asset_lwg])
+
+        # 3. Create Tasks for Task Center (10 tasks)
+        tasks = [
+            Task(user_id=super_builder.id, title="产品详情页UI设计（AI智能家居方向）", desc="需要设计一套智能家居产品的电商详情页模板，包含产品展示、功能对比、规格参数等模块。需提供Figma源文件。", budget="3,000", type="设计", level="中级", urgent=True, applicants=8, progress=0, status="招募中", deadline_str="5天"),
+            Task(user_id=xiaoming.id, title="Python自动化脚本 - 电商数据监控", desc="开发一个自动化脚本，定时抓取指定电商平台的商品价格和评论数据，生成日报表推送至企业微信。", budget="5,000", type="开发", level="高级", urgent=False, applicants=12, progress=0, status="招募中", deadline_str="7天"),
+            Task(user_id=liwei.id, title="AI数字人口播视频制作（10条）", desc="使用AI数字人工具制作产品讲解口播视频，需要提供脚本、数字人形象定制及后期剪辑。提供形象参考和文案。", budget="2,500", type="内容创作", level="初级", urgent=False, applicants=15, progress=0, status="招募中", deadline_str="3天"),
+            Task(user_id=cici.id, title="小红书种草笔记代写（5篇测试）", desc="为某新消费品牌撰写小红书种草笔记，要求熟悉小红书平台调性，有真实感和互动引导。", budget="1,500", type="内容创作", level="初级", urgent=False, applicants=22, progress=0, status="招募中", deadline_str="5天"),
+            Task(user_id=ajie.id, title="Web3 轻应用全栈开发（React+Solidity）", desc="开发一个DApp原型，包含智能合约交互、钱包连接、数据上链等功能。提供UI设计稿和API文档。", budget="12,000", type="开发", level="高级", urgent=True, applicants=6, progress=0, status="招募中", deadline_str="14天"),
+            Task(user_id=laowang.id, title="品牌Logo及VI视觉设计", desc="为AI创业团队设计品牌Logo及基础VI系统，包含Logo、名片、PPT模板、社交媒体封面等。", budget="4,000", type="设计", level="中级", urgent=False, applicants=18, progress=0, status="招募中", deadline_str="7天"),
+            Task(user_id=super_builder.id, title="Discord社区日常运营与活动策划", desc="负责Web3项目的Discord社区日常活跃、回答用户问题，并策划每周一次的线上AMA活动。", budget="6,000", type="运营", level="中级", urgent=False, applicants=30, progress=0, status="招募中", deadline_str="长期"),
+            Task(user_id=liwei.id, title="商业计划书(BP)内容梳理与PPT美化", desc="已有初步商业模式和数据，需要一位懂商业逻辑的专家帮忙梳理核心亮点，并进行PPT排版美化。", budget="8,000", type="咨询", level="高级", urgent=True, applicants=4, progress=0, status="招募中", deadline_str="3天"),
+            Task(user_id=xiaoming.id, title="Midjourney 商业插画生成（系列）", desc="使用Midjourney生成一系列具有统一画风的商业插画，用于SaaS产品官网配图。需通过垫图或提示词控制一致性。", budget="2,000", type="设计", level="初级", urgent=False, applicants=45, progress=0, status="招募中", deadline_str="4天"),
+            Task(user_id=ajie.id, title="RAG企业知识库搭建咨询", desc="企业内部有大量非结构化文档，需要技术咨询如何选型向量数据库、Embedding模型，并搭建MVP版本的问答机器人。", budget="10,000", type="咨询", level="高级", urgent=False, applicants=9, progress=0, status="招募中", deadline_str="10天")
+        ]
+        
+        # 添加 SuperBuilder 自己在首页 "我的任务" 里需要展示的进行中任务
+        tasks.extend([
+            Task(user_id=super_builder.id, title="产品详情页UI设计", progress=80, status="进行中", deadline_str="2天后", budget="3,000", type="设计", level="中级"),
+            Task(user_id=super_builder.id, title="小红书种草笔记代写", progress=100, status="待验收", deadline_str="今天", budget="1,500", type="内容创作", level="初级"),
+            Task(user_id=super_builder.id, title="AI数字人口播视频", progress=30, status="进行中", deadline_str="5天后", budget="2,500", type="内容创作", level="初级")
+        ])
+        
+        db.session.add_all(tasks)
+
+        # 4. Create Orders for SuperBuilder (to sum up to 128450, today: 1240.50, pending: 4500)
+        now = datetime.utcnow()
+        orders = [
+            Order(user_id=super_builder.id, amount=122709.50, status="completed", created_at=now - timedelta(days=10)), # Historical
+            Order(user_id=super_builder.id, amount=4500.00, status="pending", created_at=now - timedelta(days=1)),       # Pending
+            Order(user_id=super_builder.id, amount=1240.50, status="completed", created_at=now)                          # Today
+        ]
+        # Fake 8417 more zero-dollar orders just to make the count 8420 if needed, but we can just use a raw number in the API for demo or let the SQL count reflect real rows. Let's just create 17 more and let the API fake the massive count for demo, or actually create 8420. For performance, let's just create a few and let the API handle the logic. Let's insert a bulk of simple orders.
+        for i in range(8417):
+            orders.append(Order(user_id=super_builder.id, amount=0.0, status="completed", created_at=now - timedelta(days=30)))
+        
+        db.session.bulk_save_objects(orders)
+
+        # 5. Create Posts
+        posts = [
+            Post(user_id=xiaoming.id, title="用ComfyUI+SD3.5批量生成电商素材的工作流分享", excerpt="最近搭建了一套全自动的电商素材生成管线...", tags=json.dumps(["ComfyUI", "SD3.5", "电商素材", "工作流"]), badge="🔥 本周热帖", time_str="2小时前", views=1280, likes=127, comments=34, shares=18),
+            Post(user_id=super_builder.id, title="我的AI创业心得与避坑指南", excerpt="创业半年来的总结...", tags=json.dumps(["创业", "避坑"]), time_str="昨天", views=856, likes=89, comments=22, shares=5),
+            Post(user_id=ajie.id, title="远程团队协作工具链推荐 - 2026年效率版", excerpt="作为常年远程工作的数字游民...", tags=json.dumps(["远程协作", "效率工具", "团队管理"]), badge="💡 精华帖", time_str="5小时前", views=900, likes=89, comments=28, shares=42),
+            Post(user_id=liwei.id, title="从0到1搭建AI客服SaaS：MVP阶段踩坑实录", excerpt="三个月前启动了一个面向电商的AI客服项目...", tags=json.dumps(["SaaS", "AI客服", "创业经验", "MVP"]), badge="🏆 官方推荐", time_str="8小时前", views=2104, likes=203, comments=56, shares=67)
+        ]
+        db.session.add_all(posts)
+
+        # 6. Create Activity Logs
+        activities = [
+            ActivityLog(user_id=liwei.id, icon="📝", bg="rgba(108,92,231,0.1)", content_html="<strong>AI创业者李薇</strong> 发布了新帖子《从0到1搭建AI客服SaaS》", time_str="2分钟前"),
+            ActivityLog(user_id=xiaoming.id, icon="👍", bg="rgba(0,206,201,0.1)", content_html="<strong>AIGC创造者小明</strong> 点赞了 <strong>内容IP主理人Cici</strong> 的帖子", time_str="5分钟前"),
+            ActivityLog(user_id=ajie.id, icon="💬", bg="rgba(253,121,168,0.1)", content_html="<strong>数字游民阿杰</strong> 在 <strong>远程协作工具链推荐</strong> 中回复了", time_str="8分钟前")
+        ]
+        db.session.add_all(activities)
+
+        # 7. Static UI Configs
+        stats = [
+            HomeStat(icon="👥", bg="rgba(108,92,231,0.1)", value="2,847", label="社区成员", change="↑ 本月新增 328 人", trend="up"),
+            HomeStat(icon="📄", bg="rgba(0,206,201,0.1)", value="6,392", label="帖子总数", change="↑ 本周新增 156 篇", trend="up"),
+            HomeStat(icon="💬", bg="rgba(253,121,168,0.1)", value="18.6K", label="累计评论", change="↑ 日均互动 320+", trend="up"),
+            HomeStat(icon="⭐", bg="rgba(253,203,110,0.2)", value="284K", label="社区积分流通", change="↑ 较上周 +15%", trend="up")
+        ]
+        actions = [
+            QuickAction(icon="🖥️", label="算力租赁", desc="按需租用GPU"),
+            QuickAction(icon="🔧", label="原型定制", desc="快速搭建MVP"),
+            QuickAction(icon="✍️", label="内容代写", desc="AI批量生产"),
+            QuickAction(icon="📊", label="数据分析", desc="BI看板搭建"),
+            QuickAction(icon="🎯", label="BP优化", desc="商业计划书"),
+            QuickAction(icon="⚖️", label="法律咨询", desc="知识产权保护")
+        ]
+        db.session.add_all(stats)
+        db.session.add_all(actions)
+
+        db.session.commit()
+        print("Normalized database seeded successfully!")
+
+if __name__ == "__main__":
+    seed_data()

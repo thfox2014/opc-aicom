@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Python/Flask Backend
+backend/venv/
+backend/__pycache__/
+backend/*.db
+backend/opc_platform.db
+backend/.env
+

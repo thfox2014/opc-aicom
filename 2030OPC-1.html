@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPC社区未来形态 - OneMan.ai</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #111827;
+            --border: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-pink: #ec4899;
+            --accent-red: #ef4444;
+            --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #10b981);
+            --gradient-3: linear-gradient(135deg, #f59e0b, #ef4444);
+            --gradient-4: linear-gradient(135deg, #ec4899, #8b5cf6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            background: #05080f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        /* ==================== PPT 容器 ==================== */
+        .ppt-slide {
+            width: 100%;
+            max-width: 1200px;
+            aspect-ratio: 16 / 9;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 48px 56px 64px 56px;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 背景装饰 */
+        .ppt-slide::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .ppt-slide::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ==================== 顶部标签 ==================== */
+        .slide-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .slide-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-blue);
+            border-radius: 50%;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
+            }
+        }
+
+        /* ==================== 标题 ==================== */
+        .slide-title {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+            position: relative;
+            z-index: 1;
+            line-height: 1.2;
+        }
+
+        .slide-title .highlight {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .slide-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+            font-weight: 400;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ==================== 主体内容区 ==================== */
+        .slide-body {
+            flex: 1;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 24px;
+        }
+
+        /* ==================== 底部信息 ==================== */
+        .slide-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 16px;
+            padding-bottom: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            z-index: 1;
+        }
+        .footer-logo {
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .footer-logo-icon {
+            width: 18px;
+            height: 18px;
+            background: var(--gradient-1);
+            border-radius: 4px;
+        }
+        .footer-page {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ========== 第一页：蜂巢结构 ========== */
+        .hive-container {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        /* 左侧：节点网络图 */
+        .hive-visual {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 320px;
+        }
+
+        .hive-visual svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 右侧：层级说明 */
+        .hive-legend {
+            width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .legend-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            transition: all 0.2s;
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .legend-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+        }
+
+        .legend-item.item-core::before {
+            background: var(--accent-purple);
+        }
+        .legend-item.item-cell::before {
+            background: var(--accent-blue);
+        }
+        .legend-item.item-node::before {
+            background: var(--accent-green);
+        }
+        .legend-item.item-edge::before {
+            background: var(--accent-cyan);
+        }
+
+        .legend-item-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .legend-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .legend-icon.core {
+            background: rgba(139, 92, 246, 0.2);
+        }
+        .legend-icon.cell {
+            background: rgba(59, 130, 246, 0.2);
+        }
+        .legend-icon.node {
+            background: rgba(16, 185, 129, 0.2);
+        }
+        .legend-icon.edge {
+            background: rgba(6, 182, 212, 0.2);
+        }
+
+        .legend-title {
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .legend-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            padding-left: 38px;
+        }
+
+        /* ========== 第二页：价值飞轮 ========== */
+        .flywheel-layout {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+        }
+
+        .flywheel-visual {
+            flex: 1.1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            min-height: 320px;
+        }
+
+        .flywheel-visual svg {
+            width: 90%;
+            height: 90%;
+        }
+
+        .flywheel-cards {
+            width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .value-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .value-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .value-card-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+        .value-card-title {
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .value-card-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            padding-left: 42px;
+        }
+        .value-card-metric {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 8px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 4px;
+            font-size: 10px;
+            color: var(--accent-blue);
+            font-weight: 600;
+            margin-left: 42px;
+        }
+
+        /* 动画节点 */
+        @keyframes float-node {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-4px);
+            }
+        }
+
+        .node-animated {
+            animation: float-node 3s ease-in-out infinite;
+        }
+
+        /* 响应式 */
+        @media (max-width: 900px) {
+            .ppt-slide {
+                padding: 28px 24px;
+                aspect-ratio: auto;
+                min-height: 600px;
+            }
+            .slide-body {
+                flex-direction: column;
+            }
+            .hive-legend,
+            .flywheel-cards {
+                width: 100%;
+            }
+            .slide-title {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== 第1页：蜂巢式社区结构 ==================== -->
+    <div class="ppt-slide">
+        <span class="slide-tag">OPC Community 2030</span>
+        <h1 class="slide-title">蜂巢式<span class="highlight">社区结构</span></h1>
+        <p class="slide-subtitle">从"孤独个体"到"分布式超级节点网络"——每个OPC都是独立的cell，又是网络的一部分</p>
+
+        <div class="slide-body">
+            <!-- 蜂巢网络可视化 -->
+            <div class="hive-visual">
+                <svg viewBox="0 0 480 340" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="glow-purple" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.8"/>
+                            <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+                        </radialGradient>
+                        <radialGradient id="glow-blue" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.7"/>
+                            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+                        </radialGradient>
+                        <radialGradient id="glow-green" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.6"/>
+                            <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+                        </radialGradient>
+                        <filter id="glow-filter">
+                            <feGaussianBlur stdDeviation="2" result="blur"/>
+                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- 连接线 -->
+                    <g stroke="#1e293b" stroke-width="1" opacity="0.6">
+                        <!-- 中心到一级节点 -->
+                        <line x1="240" y1="170" x2="240" y2="60"/>
+                        <line x1="240" y1="170" x2="370" y2="100"/>
+                        <line x1="240" y1="170" x2="380" y2="230"/>
+                        <line x1="240" y1="170" x2="240" y2="290"/>
+                        <line x1="240" y1="170" x2="100" y2="230"/>
+                        <line x1="240" y1="170" x2="110" y2="100"/>
+                        <!-- 二级连接 -->
+                        <line x1="240" y1="60" x2="160" y2="25"/>
+                        <line x1="240" y1="60" x2="320" y2="25"/>
+                        <line x1="370" y1="100" x2="420" y2="55"/>
+                        <line x1="380" y1="230" x2="430" y2="280"/>
+                        <line x1="240" y1="290" x2="300" y2="320"/>
+                        <line x1="100" y1="230" x2="50" y2="280"/>
+                        <line x1="110" y1="100" x2="60" y2="55"/>
+                        <!-- 节点间横向连接 -->
+                        <line x1="160" y1="25" x2="60" y2="55" stroke="#3b82f6" stroke-width="0.5" stroke-dasharray="4,6" opacity="0.4"/>
+                        <line x1="420" y1="55" x2="320" y2="25" stroke="#3b82f6" stroke-width="0.5" stroke-dasharray="4,6" opacity="0.4"/>
+                        <line x1="430" y1="280" x2="300" y2="320" stroke="#10b981" stroke-width="0.5" stroke-dasharray="4,6" opacity="0.4"/>
+                        <line x1="50" y1="280" x2="160" y2="25" stroke="#8b5cf6" stroke-width="0.5" stroke-dasharray="4,6" opacity="0.3"/>
+                    </g>
+
+                    <!-- 发光区域（二级） -->
+                    <circle cx="160" cy="25" r="18" fill="url(#glow-blue)" opacity="0.3"/>
+                    <circle cx="320" cy="25" r="18" fill="url(#glow-blue)" opacity="0.3"/>
+                    <circle cx="420" cy="55" r="18" fill="url(#glow-green)" opacity="0.3"/>
+                    <circle cx="430" cy="280" r="18" fill="url(#glow-green)" opacity="0.3"/>
+                    <circle cx="300" cy="320" r="18" fill="url(#glow-blue)" opacity="0.3"/>
+                    <circle cx="50" cy="280" r="18" fill="url(#glow-green)" opacity="0.3"/>
+                    <circle cx="60" cy="55" r="18" fill="url(#glow-purple)" opacity="0.3"/>
+
+                    <!-- 发光区域（一级） -->
+                    <circle cx="240" cy="60" r="22" fill="url(#glow-blue)" opacity="0.3"/>
+                    <circle cx="370" cy="100" r="22" fill="url(#glow-purple)" opacity="0.3"/>
+                    <circle cx="380" cy="230" r="22" fill="url(#glow-green)" opacity="0.3"/>
+                    <circle cx="240" cy="290" r="22" fill="url(#glow-blue)" opacity="0.3"/>
+                    <circle cx="100" cy="230" r="22" fill="url(#glow-green)" opacity="0.3"/>
+                    <circle cx="110" cy="100" r="22" fill="url(#glow-purple)" opacity="0.3"/>
+
+                    <!-- 核心发光 -->
+                    <circle cx="240" cy="170" r="28" fill="url(#glow-purple)" opacity="0.4"/>
+
+                    <!-- 二级节点 -->
+                    <circle cx="160" cy="25" r="10" fill="#111827" stroke="#3b82f6" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <circle cx="320" cy="25" r="10" fill="#111827" stroke="#3b82f6" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <circle cx="420" cy="55" r="10" fill="#111827" stroke="#10b981" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <circle cx="430" cy="280" r="10" fill="#111827" stroke="#10b981" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <circle cx="300" cy="320" r="10" fill="#111827" stroke="#3b82f6" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <circle cx="50" cy="280" r="10" fill="#111827" stroke="#10b981" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <circle cx="60" cy="55" r="10" fill="#111827" stroke="#8b5cf6" stroke-width="2.5" filter="url(#glow-filter)"/>
+
+                    <!-- 一级节点 -->
+                    <circle cx="240" cy="60" r="14" fill="#111827" stroke="#3b82f6" stroke-width="3" filter="url(#glow-filter)" class="node-animated"/>
+                    <circle cx="370" cy="100" r="14" fill="#111827" stroke="#8b5cf6" stroke-width="3" filter="url(#glow-filter)" class="node-animated" style="animation-delay: 0.5s;"/>
+                    <circle cx="380" cy="230" r="14" fill="#111827" stroke="#10b981" stroke-width="3" filter="url(#glow-filter)" class="node-animated" style="animation-delay: 1s;"/>
+                    <circle cx="240" cy="290" r="14" fill="#111827" stroke="#3b82f6" stroke-width="3" filter="url(#glow-filter)" class="node-animated" style="animation-delay: 1.5s;"/>
+                    <circle cx="100" cy="230" r="14" fill="#111827" stroke="#10b981" stroke-width="3" filter="url(#glow-filter)" class="node-animated" style="animation-delay: 2s;"/>
+                    <circle cx="110" cy="100" r="14" fill="#111827" stroke="#8b5cf6" stroke-width="3" filter="url(#glow-filter)" class="node-animated" style="animation-delay: 2.5s;"/>
+
+                    <!-- 核心节点 -->
+                    <circle cx="240" cy="170" r="30" fill="#111827" stroke="#8b5cf6" stroke-width="3.5" filter="url(#glow-filter)"/>
+                    <text x="240" y="174" text-anchor="middle" fill="#a78bfa" font-size="10" font-weight="700">OPC平台</text>
+
+                    <!-- 节点标签 -->
+                    <text x="240" y="44" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="600">内容站</text>
+                    <text x="388" y="90" text-anchor="middle" fill="#a78bfa" font-size="9" font-weight="600">工具站</text>
+                    <text x="400" y="254" text-anchor="middle" fill="#34d399" font-size="9" font-weight="600">服务商</text>
+                    <text x="240" y="312" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="600">教育者</text>
+                    <text x="82" y="254" text-anchor="middle" fill="#34d399" font-size="9" font-weight="600">创作者</text>
+                    <text x="92" y="90" text-anchor="middle" fill="#a78bfa" font-size="9" font-weight="600">开发者</text>
+                </svg>
+            </div>
+
+            <!-- 层级说明 -->
+            <div class="hive-legend">
+                <div class="legend-item item-core">
+                    <div class="legend-item-header">
+                        <div class="legend-icon core">🏛️</div>
+                        <div class="legend-title">协议核心层</div>
+                    </div>
+                    <div class="legend-desc">OneMan.ai 提供底层AI协作协议、知识流通标准、经济结算系统——社区的基础设施</div>
+                </div>
+                <div class="legend-item item-cell">
+                    <div class="legend-item-header">
+                        <div class="legend-icon cell">🧩</div>
+                        <div class="legend-title">独立Cell单元</div>
+                    </div>
+                    <div class="legend-desc">每个OPC是一个自治cell：拥有自己的AI Agent军团、业务流、知识库。完全独立运作</div>
+                </div>
+                <div class="legend-item item-node">
+                    <div class="legend-item-header">
+                        <div class="legend-icon node">🔗</div>
+                        <div class="legend-title">价值交换节点</div>
+                    </div>
+                    <div class="legend-desc">Agent工作流模板、行业知识包、客户需求可在节点间自由交易，形成经济网络</div>
+                </div>
+                <div class="legend-item item-edge">
+                    <div class="legend-item-header">
+                        <div class="legend-icon edge">🌐</div>
+                        <div class="legend-title">动态协作边缘</div>
+                    </div>
+                    <div class="legend-desc">大型项目自动组建临时OPC联盟，AI Agent跨公司协作，项目结束自动解散</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide-footer">
+            <div class="footer-logo"><div class="footer-logo-icon"></div> OneMan.ai</div>
+            <div class="footer-page">01 / 02</div>
+        </div>
+    </div>
+
+
+    <!-- ==================== 第2页：价值飞轮与共生生态 ==================== -->
+    <div class="ppt-slide">
+        <h1 class="slide-title">OPC协作价值<span class="highlight">共生生态</span></h1>
+        <p class="slide-subtitle">从"单打独斗"到"网络效应"——每个OPC的成功都在增强整个生态的价值</p>
+
+        <div class="slide-body">
+            <!-- 飞轮可视化 -->
+            <div class="flywheel-visual">
+                <svg viewBox="0 0 440 340" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="grad-create" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#8b5cf6"/>
+                            <stop offset="100%" stop-color="#3b82f6"/>
+                        </linearGradient>
+                        <linearGradient id="grad-share" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#3b82f6"/>
+                            <stop offset="100%" stop-color="#06b6d4"/>
+                        </linearGradient>
+                        <linearGradient id="grad-earn" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#06b6d4"/>
+                            <stop offset="100%" stop-color="#10b981"/>
+                        </linearGradient>
+                        <linearGradient id="grad-attract" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- 外环箭头 -->
+                    <path d="M 220 40 A 130 130 0 0 1 350 170"
+                    fill="none" stroke="url(#grad-create)" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                    <path d="M 350 170 A 130 130 0 0 1 220 300"
+                    fill="none" stroke="url(#grad-share)" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                    <path d="M 220 300 A 130 130 0 0 1 90 170"
+                    fill="none" stroke="url(#grad-earn)" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                    <path d="M 90 170 A 130 130 0 0 1 220 40"
+                    fill="none" stroke="url(#grad-attract)" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+
+                    <!-- 箭头标记 -->
+                    <polygon points="350,170 338,162 342,172" fill="#3b82f6"/>
+                    <polygon points="220,300 215,288 225,290" fill="#06b6d4"/>
+                    <polygon points="90,170 102,178 98,168" fill="#10b981"/>
+                    <polygon points="220,40 228,50 218,49" fill="#8b5cf6"/>
+
+                    <!-- 中心圆 -->
+                    <circle cx="220" cy="170" r="60" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+                    <circle cx="220" cy="170" r="45" fill="none" stroke="#8b5cf6" stroke-width="1" opacity="0.3" stroke-dasharray="6,4"/>
+
+                    <!-- 中心图标 -->
+                    <text x="220" y="158" text-anchor="middle" font-size="22">⚡</text>
+                    <text x="220" y="178" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="700">网络效应</text>
+                    <text x="220" y="194" text-anchor="middle" fill="#64748b" font-size="8">Network Effect</text>
+
+                    <!-- 四个飞轮节点 -->
+                    <!-- 顶部：创作 -->
+                    <circle cx="220" cy="40" r="22" fill="#111827" stroke="#8b5cf6" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <text x="220" y="38" text-anchor="middle" fill="#a78bfa" font-size="8">01</text>
+                    <text x="220" y="49" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">创作</text>
+                    <text x="220" y="62" text-anchor="middle" fill="#64748b" font-size="7">CREATE</text>
+
+                    <!-- 右侧：分享 -->
+                    <circle cx="350" cy="170" r="22" fill="#111827" stroke="#3b82f6" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <text x="350" y="168" text-anchor="middle" fill="#60a5fa" font-size="8">02</text>
+                    <text x="350" y="179" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">分享</text>
+                    <text x="350" y="192" text-anchor="middle" fill="#64748b" font-size="7">SHARE</text>
+
+                    <!-- 底部：变现 -->
+                    <circle cx="220" cy="300" r="22" fill="#111827" stroke="#06b6d4" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <text x="220" y="298" text-anchor="middle" fill="#22d3ee" font-size="8">03</text>
+                    <text x="220" y="309" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">变现</text>
+                    <text x="220" y="322" text-anchor="middle" fill="#64748b" font-size="7">EARN</text>
+
+                    <!-- 左侧：吸引 -->
+                    <circle cx="90" cy="170" r="22" fill="#111827" stroke="#10b981" stroke-width="2.5" filter="url(#glow-filter)"/>
+                    <text x="90" y="168" text-anchor="middle" fill="#34d399" font-size="8">04</text>
+                    <text x="90" y="179" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">吸引</text>
+                    <text x="90" y="192" text-anchor="middle" fill="#64748b" font-size="7">ATTRACT</text>
+
+                    <!-- 内圈数据标注 -->
+                    <text x="260" y="120" fill="#60a5fa" font-size="8" opacity="0.8">+47%</text>
+                    <text x="290" y="230" fill="#34d399" font-size="8" opacity="0.8">3.2x</text>
+                    <text x="150" y="250" fill="#22d3ee" font-size="8" opacity="0.8">+68%</text>
+                    <text x="110" y="120" fill="#a78bfa" font-size="8" opacity="0.8">5x</text>
+                </svg>
+            </div>
+
+            <!-- 价值卡片 -->
+            <div class="flywheel-cards">
+                <div class="value-card">
+                    <div class="value-card-header">
+                        <div class="value-card-icon" style="background: rgba(139,92,246,0.15);">🛠️</div>
+                        <div class="value-card-title">Agent工作流市场</div>
+                    </div>
+                    <div class="value-card-desc">OPC创作者将验证过的Agent协作流程打包出售。一次创作，持续收益。社区形成专业分工：
+                    📈 顶级模板月销 $12,000+</div>
+                </div>
+                <div class="value-card">
+                    <div class="value-card-header">
+                        <div class="value-card-icon" style="background: rgba(59,130,246,0.15);">🧠</div>
+                        <div class="value-card-title">行业知识包交易</div>
+                    </div>
+                    <div class="value-card-desc">法律/医疗/金融等垂直领域的知识库可授权使用。OPC进入新领域时即插即用：
+                    🔗 知识包复用率 73%</div>
+                </div>
+                <div class="value-card">
+                    <div class="value-card-header">
+                        <div class="value-card-icon" style="background: rgba(16,185,129,0.15);">🤝</div>
+                        <div class="value-card-title">项目制OPC联盟</div>
+                    </div>
+                    <div class="value-card-desc">大客户需求自动匹配OPC联盟。多个一人公司临时组队，AI Agent跨公司协作交付：🎯 联盟项目平均单值 $45,000</div>
+                </div>
+                <div class="value-card">
+                    <div class="value-card-header">
+                        <div class="value-card-icon" style="background: rgba(6,182,212,0.15);">📡</div>
+                        <div class="value-card-title">声誉证明系统</div>
+                    </div>
+                    <div class="value-card-desc">Agent执行记录上链验证，形成不可篡改的工作履历。声誉高的OPC获得更多机会和更低抽佣：⭐ 声誉系数影响定价 ±40%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide-footer">
+            <div class="footer-logo"><div class="footer-logo-icon"></div> OneMan.ai — OPC Community Blueprint</div>
+            <div class="footer-page">02 / 02</div>
+        </div>
+    </div>
+
+</body>
+</html>

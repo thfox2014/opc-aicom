@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPC AI 指挥中心 - 一人公司操作系统</title>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #131820;
+            --bg-tertiary: #1a2232;
+            --border-color: #2a3348;
+            --text-primary: #e8ecf1;
+            --text-secondary: #8b95a8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-purple: #8b5cf6;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-cyan: #06b6d4;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* 顶部导航栏 */
+        .top-nav {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 18px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--accent-green);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* 整体布局 */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 56px);
+        }
+
+        /* 左侧面板 */
+        .left-panel {
+            width: 260px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .agent-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 4px;
+            position: relative;
+        }
+
+        .agent-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .agent-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .agent-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .agent-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .agent-name {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .agent-role {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .agent-status-indicator {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .status-active {
+            background: var(--accent-green);
+            box-shadow: 0 0 6px var(--accent-green);
+        }
+        .status-idle {
+            background: var(--text-secondary);
+        }
+        .status-busy {
+            background: var(--accent-orange);
+            animation: pulse 1.5s infinite;
+        }
+
+        /* 中间主区域 */
+        .center-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            min-width: 0;
+        }
+
+        .command-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+
+        .command-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .command-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* 聊天区域 */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .message-sender {
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .message-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .message-bubble {
+            background: var(--bg-tertiary);
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .message.user .message-bubble {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .message-mention {
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .agent-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 8px;
+        }
+
+        .agent-card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            height: 6px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        /* 输入区域 */
+        .input-area {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-box {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            min-height: 44px;
+            max-height: 120px;
+        }
+
+        .input-box:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .input-box::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border: none;
+            border-radius: 12px;
+            padding: 12px 24px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .send-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .quick-commands {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-cmd {
+            padding: 5px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-cmd:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        /* 右侧面板 */
+        .right-panel {
+            width: 300px;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .workflow-card {
+            margin: 12px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .workflow-step {
+            display: flex;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(42, 51, 72, 0.5);
+            align-items: flex-start;
+        }
+
+        .workflow-step:last-child {
+            border-bottom: none;
+        }
+
+        .step-number {
+            width: 24px;
+            height: 24px;
+            background: var(--accent-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .step-done {
+            background: var(--accent-green);
+        }
+        .step-active {
+            animation: pulse 2s infinite;
+        }
+
+        .step-info {
+            flex: 1;
+            font-size: 12px;
+        }
+        .step-agent {
+            font-weight: 600;
+            font-size: 11px;
+            color: var(--accent-cyan);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 12px;
+        }
+
+        .metric-item {
+            background: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航 -->
+    <nav class="top-nav">
+        <div class="logo-area">
+            <div class="logo-icon">⚡</div>
+            <span class="logo-text">OPC Command Center</span>
+        </div>
+        <div class="nav-actions">
+            <span style="font-size:12px; color: var(--text-secondary);">2026-05-01 14:32</span>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                系统运行中 · 6 Agents在线
+            </div>
+            <div class="avatar">王</div>
+        </div>
+    </nav>
+
+    <!-- 主体三栏布局 -->
+    <div class="main-container">
+
+        <!-- 左侧：AI团队列表 -->
+        <aside class="left-panel">
+            <div class="panel-section">
+                <div class="section-title">👤 CEO 指令台</div>
+                <div class="agent-item active" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3);">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">👑</div>
+                    <div class="agent-info">
+                        <div class="agent-name">你 (CEO)</div>
+                        <div class="agent-role">总指挥</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-title">🤖 AI 虚拟团队</div>
+
+                <div class="agent-item">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">📊</div>
+                    <div class="agent-info">
+                        <div class="agent-name">战略分析师</div>
+                        <div class="agent-role">Strategy Agent</div>
+                    </div>
+                    <span class="agent-status-indicator status-active"></span>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706);">✍️</div>
+                    <div class="agent-info">
+                        <div class="agent-name">内容创作师</div>
+                        <div class="agent-role">Content Writer</div>
+                    </div>
+                    <span class="agent-status-indicator status-busy"></span>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #ec4899, #db2777);">🎨</div>
+                    <div class="agent-info">
+                        <div class="agent-name">设计排版师</div>
+                        <div class="agent-role">Design Agent</div>
+                    </div>
+                    <span class="agent-status-indicator status-idle"></span>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">📢</div>
+                    <div class="agent-info">
+                        <div class="agent-name">社媒运营官</div>
+                        <div class="agent-role">Social Media</div>
+                    </div>
+                    <span class="agent-status-indicator status-active"></span>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">🔍</div>
+                    <div class="agent-info">
+                        <div class="agent-name">研究助理</div>
+                        <div class="agent-role">Research Agent</div>
+                    </div>
+                    <span class="agent-status-indicator status-active"></span>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-avatar" style="background: linear-gradient(135deg, #ef4444, #dc2626);">📈</div>
+                    <div class="agent-info">
+                        <div class="agent-name">数据分析师</div>
+                        <div class="agent-role">Data Analyst</div>
+                    </div>
+                    <span class="agent-status-indicator status-idle"></span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-title">📋 快捷工作流</div>
+                <div style="font-size: 12px; padding: 8px; background: var(--bg-tertiary); border-radius: 8px; margin-bottom: 6px; cursor: pointer; border-left: 3px solid var(--accent-blue);">
+                    📝 发布行业洞察文章
+                </div>
+                <div style="font-size: 12px; padding: 8px; background: var(--bg-tertiary); border-radius: 8px; margin-bottom: 6px; cursor: pointer; border-left: 3px solid var(--accent-green);">
+                    📧 客户周报自动生成
+                </div>
+                <div style="font-size: 12px; padding: 8px; background: var(--bg-tertiary); border-radius: 8px; cursor: pointer; border-left: 3px solid var(--accent-purple);">
+                    📊 竞品月度分析
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中间：ChatClaw 主聊天区 -->
+        <main class="center-panel">
+            <div class="command-header">
+                <div class="command-title">
+                    💬 # 全员协作频道
+                    <span style="font-size: 11px; color: var(--text-secondary); font-weight: 400;">ChatClaw Mode</span>
+                </div>
+                <div class="command-subtitle">用自然语言下达指令，AI Agents 自动协作执行</div>
+            </div>
+
+            <div class="chat-area" id="chatArea">
+                <!-- CEO指令 -->
+                <div class="message user">
+                    <div class="message-avatar" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">👑</div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">你 (CEO)</span>
+                            <span class="message-time">14:30</span>
+                        </div>
+                        <div class="message-bubble">
+                            <span class="message-mention">@所有人</span> 本周需要发布一篇关于"AI Native 一人公司趋势"的深度文章。<br><br>
+                            <span class="message-mention">@战略分析师</span> 先做行业趋势扫描，找出3个关键洞察<br>
+                            <span class="message-mention">@研究助理</span> 搜集最近一个月的相关案例和数据<br>
+                            <span class="message-mention">@内容创作师</span> 等前两位完成后，基于素材撰写2500字文章<br>
+                            <span class="message-mention">@设计排版师</span> 文章完成后制作封面和3张信息图<br>
+                            <span class="message-mention">@社媒运营官</span> 最后拆解为小红书/即刻/公众号三个版本
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 战略分析师回应 -->
+                <div class="message">
+                    <div class="message-avatar" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">📊</div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">战略分析师</span>
+                            <span class="message-time">14:31</span>
+                            <span style="font-size:10px; color: var(--accent-green);">✅ 已接收任务</span>
+                        </div>
+                        <div class="message-bubble">
+                            收到！开始扫描 AI Native 一人公司趋势...<br><br>
+                            🔍 正在分析：<br>
+                            • Google Trends / 行业报告<br>
+                            • 社交媒体热点话题<br>
+                            • 投融资动态<br><br>
+                            预计5分钟内完成初步扫描，将输出3个关键洞察方向。
+                        </div>
+                        <div class="agent-card">
+                            <div class="agent-card-header">📊 任务进度</div>
+                            <div style="font-size:12px;">行业趋势扫描中... 数据源: 12个已接入</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 65%; background: var(--accent-blue);"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 研究助理回应 -->
+                <div class="message">
+                    <div class="message-avatar" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">🔍</div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">研究助理</span>
+                            <span class="message-time">14:32</span>
+                        </div>
+                        <div class="message-bubble">
+                            任务已确认！正在搜集案例...<br><br>
+                            搜索关键词：<br>
+                            • "一人公司 AI" "OPC business model"<br>
+                            • "solopreneur AI tools"<br>
+                            • 近30天发布的中英文内容<br><br>
+                            <span style="color: var(--accent-orange);">⚠️ 初步发现：本月相关讨论量环比增长 230%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CEO追加指令 -->
+                <div class="message user">
+                    <div class="message-avatar" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">👑</div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">你 (CEO)</span>
+                            <span class="message-time">14:33</span>
+                        </div>
+                        <div class="message-bubble">
+                            <span class="message-mention">@研究助理</span> 重点关注国内案例，特别是用了AI Agent协作的OPC创业者<br>
+                            <span class="message-mention">@内容创作师</span> 文章语气要专业但不学术，面向的是想转型的职场人，加入我们上个月做的那个调研数据
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 内容创作师回应 -->
+                <div class="message">
+                    <div class="message-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706);">✍️</div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">内容创作师</span>
+                            <span class="message-time">14:33</span>
+                        </div>
+                        <div class="message-bubble">
+                            明白！等待战略分析师和研究助理的输出...<br><br>
+                            📋 已加载上下文：<br>
+                            • 品牌风格指南 v2.1<br>
+                            • 上月调研数据包<br>
+                            • 历史爆款文章结构模板<br>
+                            • 目标读者画像：28-38岁职场转型人群<br><br>
+                            准备就绪，收到素材后立即开始撰写。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea class="input-box" id="commandInput" placeholder="用自然语言下达指令，例如：@内容创作师 把刚才的文章改写成一封客户邮件..." rows="1"></textarea>
+                    <button class="send-btn" onclick="sendCommand()">🚀 发送指令</button>
+                </div>
+                <div class="quick-commands">
+                    <span class="quick-cmd">@所有人 汇报进度</span>
+                    <span class="quick-cmd">@战略分析师 调整方向</span>
+                    <span class="quick-cmd">@内容创作师 修改语气</span>
+                    <span class="quick-cmd">暂停当前任务</span>
+                    <span class="quick-cmd">📎 上传参考资料</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- 右侧：工作流与数据面板 -->
+        <aside class="right-panel">
+            <div class="panel-section">
+                <div class="section-title">🔄 当前工作流执行状态</div>
+                <div class="workflow-card">
+                    <div class="workflow-step">
+                        <div class="step-number step-done">✓</div>
+                        <div class="step-info">
+                            <div class="step-agent">CEO 下达指令</div>
+                            <div style="color: var(--text-secondary);">14:30 完成</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number step-active">1</div>
+                        <div class="step-info">
+                            <div class="step-agent">战略分析师 → 趋势扫描</div>
+                            <div style="color: var(--accent-orange);">进行中... 65%</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number step-active">2</div>
+                        <div class="step-info">
+                            <div class="step-agent">研究助理 → 案例搜集</div>
+                            <div style="color: var(--accent-orange);">进行中... 40%</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-info">
+                            <div class="step-agent">内容创作师 → 撰写文章</div>
+                            <div style="color: var(--text-secondary);">等待前置任务</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-info">
+                            <div class="step-agent">设计排版师 → 制作配图</div>
+                            <div style="color: var(--text-secondary);">等待中</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-info">
+                            <div class="step-agent">社媒运营官 → 多平台分发</div>
+                            <div style="color: var(--text-secondary);">等待中</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-title">📊 团队效能</div>
+                <div class="metrics-grid">
+                    <div class="metric-item">
+                        <div class="metric-value" style="color: var(--accent-blue);">6</div>
+                        <div class="metric-label">活跃Agents</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-value" style="color: var(--accent-green);">98%</div>
+                        <div class="metric-label">任务完成率</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-value" style="color: var(--accent-purple);">3</div>
+                        <div class="metric-label">进行中任务</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-value" style="color: var(--accent-orange);">12min</div>
+                        <div class="metric-label">平均响应</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-title">🧠 知识库调用</div>
+                <div style="font-size: 11px; padding: 8px; color: var(--text-secondary); line-height: 1.8;">
+                    📁 品牌风格指南 v2.1<br>
+                    📁 历史爆款文章库 (47篇)<br>
+                    📁 客户画像数据<br>
+                    📁 SEO关键词词库<br>
+                    📁 竞品分析存档<br>
+                    📁 上月调研数据包
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        function sendCommand() {
+            const input = document.getElementById('commandInput');
+            const chatArea = document.getElementById('chatArea');
+
+            if (input.value.trim()) {
+                const now = new Date();
+                const time = now.getHours().toString().padStart(2, '0') + ':' +
+                    now.getMinutes().toString().padStart(2, '0');
+
+                const messageHTML = `
+                    <div class="message user">
+                        <div class="message-avatar" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">👑</div>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <span class="message-sender">你 (CEO)</span>
+                                <span class="message-time">${time}</span>
+                            </div>
+                            <div class="message-bubble">
+                                ${input.value}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                chatArea.insertAdjacentHTML('beforeend', messageHTML);
+                chatArea.scrollTop = chatArea.scrollHeight;
+                input.value = '';
+
+                // 模拟AI响应
+                setTimeout(() => {
+                    const responseHTML = `
+                        <div class="message">
+                            <div class="message-avatar" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">🤖</div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <span class="message-sender">OPC系统</span>
+                                    <span class="message-time">${time}</span>
+                                </div>
+                                <div class="message-bubble">
+                                    ✅ 指令已接收！正在解析意图并分配给对应Agent...<br>
+                                    <span style="color: var(--text-secondary); font-size: 11px;">
+                                        检测到关键词，匹配到相关Agent和知识库资源
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    chatArea.insertAdjacentHTML('beforeend', responseHTML);
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                }, 800);
+            }
+        }
+
+        // 回车发送
+        document.getElementById('commandInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendCommand();
+            }
+        });
+
+        // 快捷指令点击
+        document.querySelectorAll('.quick-cmd').forEach(cmd => {
+            cmd.addEventListener('click', function() {
+                document.getElementById('commandInput').value = this.textContent;
+                document.getElementById('commandInput').focus();
+            });
+        });
+    </script>
+</body>
+</html>

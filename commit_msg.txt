@@ -1,0 +1,17 @@
+feat: 完成 OPC Platform 全栈系统搭建与功能完善
+
+1. 页面重构与完善:
+- 新增首页仪表盘 (HomePage)
+- 新增任务中心 (TaskCenterPage)，接入后端真实列表与弹窗详情
+- 新增我的 OPC 页面 (MyOPCPage)
+- 重构 AI 资源页面 (AIExpertPage)
+- 完善左侧边栏 (Sidebar)，支持折叠及品牌 Logo 切换
+
+2. 后端 API 与数据库建设:
+- 新增 Python Flask 后端 (backend 目录)
+- 设计基于 SQLAlchemy 的关系型数据库模型 (models.py)
+- 提供自动生成模拟数据的种子脚本 (seed.py)
+
+3. 前端与后端数据打通:
+- 前端使用 useEffect / fetch 实时拉取后端接口数据
+- 移除了旧版的静态常量数据
