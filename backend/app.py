@@ -6,6 +6,7 @@ from api.my_opc import my_opc_bp
 from api.home import home_bp
 from api.community import community_bp
 from api.task import task_bp
+from api.resource import resource_bp
 
 app = Flask(__name__)
 # 配置数据库 - 默认使用 SQLite
@@ -25,6 +26,7 @@ app.register_blueprint(my_opc_bp, url_prefix='/api/my-opc')
 app.register_blueprint(home_bp, url_prefix='/api/home')
 app.register_blueprint(community_bp, url_prefix='/api/community')
 app.register_blueprint(task_bp, url_prefix='/api/task')
+app.register_blueprint(resource_bp, url_prefix='/api/resource')
 
 @app.route('/api/health')
 def health_check():

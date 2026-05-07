@@ -51,12 +51,31 @@ class Task(db.Model):
     deadline_str = db.Column(db.String(50)) # 冗余的显示字段，例如 "2天后"
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class Resource(db.Model):
+    __tablename__ = 'resources'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    owner = db.Column(db.String(100))
+    category = db.Column(db.String(50))
+    price_str = db.Column(db.String(50))
+    price = db.Column(db.Integer)
+    usage_count = db.Column(db.Integer, default=0)
+    usage_str = db.Column(db.String(50))
+    rating = db.Column(db.Float)
+    desc = db.Column(db.Text)
+    icon = db.Column(db.String(20))
+    bg = db.Column(db.String(100))
+    type = db.Column(db.String(20), default='ip') # 'ip' or 'generic'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 class Order(db.Model):
     __tablename__ = 'orders'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    resource_id = db.Column(db.Integer, db.ForeignKey('resources.id'), nullable=True)
     amount = db.Column(db.Float, nullable=False)
     status = db.Column(db.String(50), default="completed") # "completed", "pending"
+    title = db.Column(db.String(200), nullable=True) # 可以保留做描述用
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class Agent(db.Model):

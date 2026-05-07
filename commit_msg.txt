@@ -1,17 +1,14 @@
-feat: 完成 OPC Platform 全栈系统搭建与功能完善
+feat: 增加IP资源管理模块并打通订单交易流水
 
-1. 页面重构与完善:
-- 新增首页仪表盘 (HomePage)
-- 新增任务中心 (TaskCenterPage)，接入后端真实列表与弹窗详情
-- 新增我的 OPC 页面 (MyOPCPage)
-- 重构 AI 资源页面 (AIExpertPage)
-- 完善左侧边栏 (Sidebar)，支持折叠及品牌 Logo 切换
+1. 后端数据库模型更新 (models.py):
+- 新增 Resource 数据表，支持 IP 和通用资源存储
+- Order 订单表新增 resource_id 外键，支持关联资源交易记录
 
-2. 后端 API 与数据库建设:
-- 新增 Python Flask 后端 (backend 目录)
-- 设计基于 SQLAlchemy 的关系型数据库模型 (models.py)
-- 提供自动生成模拟数据的种子脚本 (seed.py)
+2. 后端 API 与数据初始化:
+- 新增 /api/resource 路由接口，支持查询 IP、通用资源及交易记录
+- 更新 seed.py，补充皮卡丘、火影等 IP 资源的初始数据及历史关联订单
 
-3. 前端与后端数据打通:
-- 前端使用 useEffect / fetch 实时拉取后端接口数据
-- 移除了旧版的静态常量数据
+3. 前端页面重构 (AIExpertPage.tsx):
+- 移除静态资源常量
+- 接入后端 API，动态渲染 IP资源、通用资源列表
+- 动态渲染并展示与资源相关的最近交易流水记录

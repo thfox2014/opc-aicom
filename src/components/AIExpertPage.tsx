@@ -1,9 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface AIExpertPageProps {
   showToast: (message: string, type?: string) => void;
+}
+
+interface ResourceItem {
+  id: number;
+  name: string;
+  owner: string;
+  category: string;
+  price: string;
+  usage: string;
+  rating: number;
+  desc: string;
+  icon: string;
+  bg: string;
+}
+
+interface TransactionItem {
+  id: number;
+  title: string;
+  owner: string;
+  price: string;
+  usage: string;
+  icon: string;
+  bg: string;
+  time: string;
 }
 
 const experts = [
@@ -130,6 +154,30 @@ export default function AIExpertPage({ showToast }: AIExpertPageProps) {
   const [showConsultModal, setShowConsultModal] = useState<number | null>(null);
   const [activeResourceTab, setActiveResourceTab] = useState<"ip" | "expert">("ip");
 
+  const [ipResources, setIpResources] = useState<ResourceItem[]>([]);
+  const [genericResources, setGenericResources] = useState<ResourceItem[]>([]);
+  const [recentTransactions, setRecentTransactions] = useState<TransactionItem[]>([]);
+
+  useEffect(() => {
+    // Fetch IP resources
+    fetch("http://localhost:5001/api/resource/ips", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setIpResources(data))
+      .catch((err) => console.error(err));
+
+    // Fetch Generic resources
+    fetch("http://localhost:5001/api/resource/generics", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setGenericResources(data))
+      .catch((err) => console.error(err));
+
+    // Fetch Transactions
+    fetch("http://localhost:5001/api/resource/transactions", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setRecentTransactions(data))
+      .catch((err) => console.error(err));
+  }, []);
+
   return (
     <div>
       <div className="main-header">
@@ -222,8 +270,9 @@ export default function AIExpertPage({ showToast }: AIExpertPageProps) {
         {activeResourceTab === "ip" ? (
           <>
             <div className="grid-3">
+              {/* Render IP Resources */}
               {ipResources.map((item) => (
-                <div key={item.id} className="expert-card">
+                <div key={`ip-${item.id}`} className="expert-card">
                   <div className="expert-avatar" style={{ background: item.bg }}>
                     {item.icon}
                   </div>
@@ -242,7 +291,36 @@ export default function AIExpertPage({ showToast }: AIExpertPageProps) {
                     <button
                       className="task-btn"
                       style={{ fontSize: 12, padding: "6px 12px" }}
-                      onClick={() => showToast(`已添加资源：${item.name}`, "success")}
+                      onClick={() => showToast(`已添加IP资源：${item.name}`, "success")}
+                    >
+                      立即接入
+                    </button>
+                  </div>
+                </div>
+              ))}
+              
+              {/* Render Generic Resources */}
+              {genericResources.map((item) => (
+                <div key={`generic-${item.id}`} className="expert-card">
+                  <div className="expert-avatar" style={{ background: item.bg }}>
+                    {item.icon}
+                  </div>
+                  <div className="expert-name">{item.name}</div>
+                  <div className="expert-title">{item.category}</div>
+                  <div className="post-excerpt" style={{ fontSize: 13, marginTop: 8, marginBottom: 12 }}>
+                    {item.desc}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+                    <span className="expert-spec">发布者：{item.owner}</span>
+                    <span className="expert-spec">评分：⭐ {item.rating}</span>
+                    <span className="expert-spec">{item.usage}</span>
+                  </div>
+                  <div className="expert-footer">
+                    <div className="expert-price">{item.price}</div>
+                    <button
+                      className="task-btn"
+                      style={{ fontSize: 12, padding: "6px 12px", background: "#00CEC9" }}
+                      onClick={() => showToast(`已添加通用资源：${item.name}`, "success")}
                     >
                       立即接入
                     </button>
@@ -257,15 +335,15 @@ export default function AIExpertPage({ showToast }: AIExpertPageProps) {
                 <span className="section-link">查看全部 →</span>
               </div>
               <div className="card-body" style={{ padding: "12px 20px" }}>
-                {ipResources.map((item, i) => (
-                  <div key={item.id} className="activity-item" style={{ borderBottom: i < ipResources.length - 1 ? "1px solid #F0F0F0" : "none" }}>
-                    <div className="activity-icon" style={{ background: "rgba(108,92,231,0.1)" }}>🧾</div>
+                {recentTransactions.map((item, i) => (
+                  <div key={item.id} className="activity-item" style={{ borderBottom: i < recentTransactions.length - 1 ? "1px solid #F0F0F0" : "none" }}>
+                    <div className="activity-icon" style={{ background: item.bg || "rgba(108,92,231,0.1)" }}>{item.icon || "🧾"}</div>
                     <div className="activity-content">
                       <div className="activity-text">
-                        <strong>{item.name}</strong>
+                        <strong>{item.title}</strong>
                         <span style={{ color: "#636E72", marginLeft: 8 }}>— {item.owner}</span>
                       </div>
-                      <div className="activity-time">{item.price} · {item.usage}</div>
+                      <div className="activity-time">{item.price} · {item.time}</div>
                     </div>
                     <button
                       className="task-btn outline"

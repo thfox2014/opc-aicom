@@ -1,8 +1,8 @@
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from app import app
-from models import db, User, UserAsset, Task, Order, Post, ActivityLog, HomeStat, QuickAction
+from models import db, User, UserAsset, Task, Order, Post, ActivityLog, HomeStat, QuickAction, Resource
 
 def seed_data():
     db_path = os.path.join(os.path.dirname(__file__), 'instance', 'opc_platform.db')
@@ -41,6 +41,17 @@ def seed_data():
         
         db.session.add_all([asset_sb, asset_xm, asset_lw, asset_cc, asset_aj, asset_lwg])
 
+        # 2.5 Create Resources (IP & Generic)
+        res_pikachu = Resource(name="皮卡丘 官方IP授权包", owner="任天堂/Pokémon", category="二次元动漫IP", price_str="8,999 积分", price=8999, usage_count=2843, usage_str="2,843 次授权", rating=4.9, desc="正版皮卡丘数字资产授权，包含3D模型、2D原画、官方配音包，可用于电商商品素材、数字人、游戏NPC等AI生成场景。", icon="⚡", bg="linear-gradient(135deg, #FDCB6E, #FFEAA7)", type='ip')
+        res_naruto = Resource(name="火影忍者 官方IP授权包", owner="集英社/Studio Pierrot", category="二次元动漫IP", price_str="12,999 积分", price=12999, usage_count=5120, usage_str="5,120 次授权", rating=4.9, desc="火影忍者核心角色（鸣人、佐助、卡卡西等）模型与音色库。支持通过Lora微调生成指定画风的漫画、短视频或数字人分身。", icon="🌀", bg="linear-gradient(135deg, #E17055, #FAB1A0)", type='ip')
+        res_miku = Resource(name="初音未来 官方IP授权包", owner="Crypton Future Media", category="虚拟偶像IP", price_str="6,999 积分", price=6999, usage_count=1932, usage_str="1,932 次授权", rating=4.8, desc="包含初音未来V4X核心音源库、全套MMD动作数据、官方正版插画素材。支持通过AI音乐生成工具快速编曲填词并合成MV。", icon="🎤", bg="linear-gradient(135deg, #00CEC9, #81ECEC)", type='ip')
+        
+        res_generic1 = Resource(name="短视频爆款脚本IP模板", owner="内容增长实验室", category="内容IP模板", price_str="499 积分", price=499, usage_count=5120, usage_str="5,120 次下载", rating=4.9, desc="包含开场钩子、节奏控制、转化结尾等100+可复用脚本结构。", icon="🎬", bg="linear-gradient(135deg, #00CEC9, #81ECEC)", type='generic')
+        res_generic2 = Resource(name="跨境电商客服意图库", owner="出海增长联盟", category="对话意图库", price_str="699 积分", price=699, usage_count=1932, usage_str="1,932 次部署", rating=4.7, desc="支持多语言客服场景，内置物流、税费、清关、售后等意图标签。", icon="🌍", bg="linear-gradient(135deg, #FD79A8, #FDCB6E)", type='generic')
+
+        db.session.add_all([res_pikachu, res_naruto, res_miku, res_generic1, res_generic2])
+        db.session.commit()
+
         # 3. Create Tasks for Task Center (10 tasks)
         tasks = [
             Task(user_id=super_builder.id, title="产品详情页UI设计（AI智能家居方向）", desc="需要设计一套智能家居产品的电商详情页模板，包含产品展示、功能对比、规格参数等模块。需提供Figma源文件。", budget="3,000", type="设计", level="中级", urgent=True, applicants=8, progress=0, status="招募中", deadline_str="5天"),
@@ -65,14 +76,19 @@ def seed_data():
         db.session.add_all(tasks)
 
         # 4. Create Orders for SuperBuilder (to sum up to 128450, today: 1240.50, pending: 4500)
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         orders = [
-            Order(user_id=super_builder.id, amount=122709.50, status="completed", created_at=now - timedelta(days=10)), # Historical
-            Order(user_id=super_builder.id, amount=4500.00, status="pending", created_at=now - timedelta(days=1)),       # Pending
-            Order(user_id=super_builder.id, amount=1240.50, status="completed", created_at=now)                          # Today
+            Order(user_id=super_builder.id, amount=122709.50, status="completed", title="历史批量结算", created_at=now - timedelta(days=10)), # Historical
+            Order(user_id=super_builder.id, amount=4500.00, status="pending", title="项目阶段款", created_at=now - timedelta(days=1)),       # Pending
+            Order(user_id=super_builder.id, amount=1240.50, status="completed", title="小红书种草笔记代写尾款", created_at=now),                          # Today
+            # 资源关联的交易流水
+            Order(user_id=super_builder.id, amount=8999.00, status="completed", title="皮卡丘 官方IP授权包", resource_id=res_pikachu.id, created_at=now - timedelta(hours=2)),
+            Order(user_id=super_builder.id, amount=12999.00, status="completed", title="火影忍者 官方IP授权包", resource_id=res_naruto.id, created_at=now - timedelta(hours=5)),
+            Order(user_id=super_builder.id, amount=6999.00, status="completed", title="初音未来 官方IP授权包", resource_id=res_miku.id, created_at=now - timedelta(days=2)),
+            Order(user_id=super_builder.id, amount=499.00, status="completed", title="短视频爆款脚本IP模板", resource_id=res_generic1.id, created_at=now - timedelta(days=3))
         ]
-        # Fake 8417 more zero-dollar orders just to make the count 8420 if needed, but we can just use a raw number in the API for demo or let the SQL count reflect real rows. Let's just create 17 more and let the API fake the massive count for demo, or actually create 8420. For performance, let's just create a few and let the API handle the logic. Let's insert a bulk of simple orders.
-        for i in range(8417):
+        # Fake 8413 more zero-dollar orders just to make the count 8420 if needed
+        for i in range(8413):
             orders.append(Order(user_id=super_builder.id, amount=0.0, status="completed", created_at=now - timedelta(days=30)))
         
         db.session.bulk_save_objects(orders)
