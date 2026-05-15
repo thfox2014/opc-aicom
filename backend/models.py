@@ -85,6 +85,24 @@ class Agent(db.Model):
     name = db.Column(db.String(100))
     status = db.Column(db.String(50), default="running") # "running", "stopped"
 
+class AgentSkill(db.Model):
+    __tablename__ = 'agentskills'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    category = db.Column(db.String(100))
+    description = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class AgentConfig(db.Model):
+    __tablename__ = 'agent_configs'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    role = db.Column(db.String(100))
+    model = db.Column(db.String(100))
+    system_prompt = db.Column(db.Text)
+    skills = db.Column(db.Text) # e.g. "Python, SQL, React"
+    mcp = db.Column(db.Text) # e.g. Model Context Protocol configurations
+
 # ==========================================
 # 3. 社区内容模块 (Community & Posts)
 # ==========================================

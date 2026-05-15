@@ -2,7 +2,7 @@ import json
 import os
 from datetime import datetime, timedelta, UTC
 from app import app
-from models import db, User, UserAsset, Task, Order, Post, ActivityLog, HomeStat, QuickAction, Resource
+from models import db, User, UserAsset, Task, Order, Post, ActivityLog, HomeStat, QuickAction, Resource, AgentConfig
 
 def seed_data():
     db_path = os.path.join(os.path.dirname(__file__), 'instance', 'opc_platform.db')
@@ -54,23 +54,23 @@ def seed_data():
 
         # 3. Create Tasks for Task Center (10 tasks)
         tasks = [
-            Task(user_id=super_builder.id, title="产品详情页UI设计（AI智能家居方向）", desc="需要设计一套智能家居产品的电商详情页模板，包含产品展示、功能对比、规格参数等模块。需提供Figma源文件。", budget="3,000", type="设计", level="中级", urgent=True, applicants=8, progress=0, status="招募中", deadline_str="5天"),
-            Task(user_id=xiaoming.id, title="Python自动化脚本 - 电商数据监控", desc="开发一个自动化脚本，定时抓取指定电商平台的商品价格和评论数据，生成日报表推送至企业微信。", budget="5,000", type="开发", level="高级", urgent=False, applicants=12, progress=0, status="招募中", deadline_str="7天"),
-            Task(user_id=liwei.id, title="AI数字人口播视频制作（10条）", desc="使用AI数字人工具制作产品讲解口播视频，需要提供脚本、数字人形象定制及后期剪辑。提供形象参考和文案。", budget="2,500", type="内容创作", level="初级", urgent=False, applicants=15, progress=0, status="招募中", deadline_str="3天"),
-            Task(user_id=cici.id, title="小红书种草笔记代写（5篇测试）", desc="为某新消费品牌撰写小红书种草笔记，要求熟悉小红书平台调性，有真实感和互动引导。", budget="1,500", type="内容创作", level="初级", urgent=False, applicants=22, progress=0, status="招募中", deadline_str="5天"),
-            Task(user_id=ajie.id, title="Web3 轻应用全栈开发（React+Solidity）", desc="开发一个DApp原型，包含智能合约交互、钱包连接、数据上链等功能。提供UI设计稿和API文档。", budget="12,000", type="开发", level="高级", urgent=True, applicants=6, progress=0, status="招募中", deadline_str="14天"),
-            Task(user_id=laowang.id, title="品牌Logo及VI视觉设计", desc="为AI创业团队设计品牌Logo及基础VI系统，包含Logo、名片、PPT模板、社交媒体封面等。", budget="4,000", type="设计", level="中级", urgent=False, applicants=18, progress=0, status="招募中", deadline_str="7天"),
-            Task(user_id=super_builder.id, title="Discord社区日常运营与活动策划", desc="负责Web3项目的Discord社区日常活跃、回答用户问题，并策划每周一次的线上AMA活动。", budget="6,000", type="运营", level="中级", urgent=False, applicants=30, progress=0, status="招募中", deadline_str="长期"),
-            Task(user_id=liwei.id, title="商业计划书(BP)内容梳理与PPT美化", desc="已有初步商业模式和数据，需要一位懂商业逻辑的专家帮忙梳理核心亮点，并进行PPT排版美化。", budget="8,000", type="咨询", level="高级", urgent=True, applicants=4, progress=0, status="招募中", deadline_str="3天"),
-            Task(user_id=xiaoming.id, title="Midjourney 商业插画生成（系列）", desc="使用Midjourney生成一系列具有统一画风的商业插画，用于SaaS产品官网配图。需通过垫图或提示词控制一致性。", budget="2,000", type="设计", level="初级", urgent=False, applicants=45, progress=0, status="招募中", deadline_str="4天"),
-            Task(user_id=ajie.id, title="RAG企业知识库搭建咨询", desc="企业内部有大量非结构化文档，需要技术咨询如何选型向量数据库、Embedding模型，并搭建MVP版本的问答机器人。", budget="10,000", type="咨询", level="高级", urgent=False, applicants=9, progress=0, status="招募中", deadline_str="10天")
+            Task(user_id=super_builder.id, title="产品详情页UI设计（AI智能家居方向）", desc="需要设计一套智能家居产品的电商详情页模板，包含产品展示、功能对比、规格参数等模块。需提供Figma源文件。", budget="3,000", type="UI/UX", level="中级", urgent=True, applicants=8, progress=0, status="招募中", deadline_str="5天"),
+            Task(user_id=xiaoming.id, title="Python自动化脚本 - 电商数据监控", desc="开发一个自动化脚本，定时抓取指定电商平台的商品价格和评论数据，生成日报表推送至企业微信。", budget="5,000", type="软件开发", level="高级", urgent=False, applicants=12, progress=0, status="招募中", deadline_str="7天"),
+            Task(user_id=liwei.id, title="AI数字人口播视频制作（10条）", desc="使用AI数字人工具制作产品讲解口播视频，需要提供脚本、数字人形象定制及后期剪辑。提供形象参考和文案。", budget="2,500", type="短视频", level="初级", urgent=False, applicants=15, progress=0, status="招募中", deadline_str="3天"),
+            Task(user_id=cici.id, title="小红书种草笔记代写（5篇测试）", desc="为某新消费品牌撰写小红书种草笔记，要求熟悉小红书平台调性，有真实感和互动引导。", budget="1,500", type="IP联名", level="初级", urgent=False, applicants=22, progress=0, status="招募中", deadline_str="5天"),
+            Task(user_id=ajie.id, title="Web3 轻应用全栈开发（React+Solidity）", desc="开发一个DApp原型，包含智能合约交互、钱包连接、数据上链等功能。提供UI设计稿和API文档。", budget="12,000", type="软件开发", level="高级", urgent=True, applicants=6, progress=0, status="招募中", deadline_str="14天"),
+            Task(user_id=laowang.id, title="品牌Logo及VI视觉设计", desc="为AI创业团队设计品牌Logo及基础VI系统，包含Logo、名片、PPT模板、社交媒体封面等。", budget="4,000", type="平面设计", level="中级", urgent=False, applicants=18, progress=0, status="招募中", deadline_str="7天"),
+            Task(user_id=super_builder.id, title="Discord社区日常运营与短剧策划", desc="负责Web3项目的Discord社区日常活跃、回答用户问题，并策划每周一次的线上短剧活动。", budget="6,000", type="短剧", level="中级", urgent=False, applicants=30, progress=0, status="招募中", deadline_str="长期"),
+            Task(user_id=liwei.id, title="商业计划书(BP)内容梳理与PPT美化", desc="已有初步商业模式和数据，需要一位懂商业逻辑的专家帮忙梳理核心亮点，并进行PPT排版美化。", budget="8,000", type="平面设计", level="高级", urgent=True, applicants=4, progress=0, status="招募中", deadline_str="3天"),
+            Task(user_id=xiaoming.id, title="Midjourney 商业插画生成（系列）", desc="使用Midjourney生成一系列具有统一画风的商业插画，用于SaaS产品官网配图。需通过垫图或提示词控制一致性。", budget="2,000", type="平面设计", level="初级", urgent=False, applicants=45, progress=0, status="招募中", deadline_str="4天"),
+            Task(user_id=ajie.id, title="RAG企业知识库搭建咨询", desc="企业内部有大量非结构化文档，需要技术咨询如何选型向量数据库、Embedding模型，并搭建MVP版本的问答机器人。", budget="10,000", type="软件开发", level="高级", urgent=False, applicants=9, progress=0, status="招募中", deadline_str="10天")
         ]
         
         # 添加 SuperBuilder 自己在首页 "我的任务" 里需要展示的进行中任务
         tasks.extend([
-            Task(user_id=super_builder.id, title="产品详情页UI设计", progress=80, status="进行中", deadline_str="2天后", budget="3,000", type="设计", level="中级"),
-            Task(user_id=super_builder.id, title="小红书种草笔记代写", progress=100, status="待验收", deadline_str="今天", budget="1,500", type="内容创作", level="初级"),
-            Task(user_id=super_builder.id, title="AI数字人口播视频", progress=30, status="进行中", deadline_str="5天后", budget="2,500", type="内容创作", level="初级")
+            Task(user_id=super_builder.id, title="产品详情页UI设计", progress=80, status="进行中", deadline_str="2天后", budget="3,000", type="UI/UX", level="中级"),
+            Task(user_id=super_builder.id, title="小红书种草笔记代写", progress=100, status="待验收", deadline_str="今天", budget="1,500", type="IP联名", level="初级"),
+            Task(user_id=super_builder.id, title="AI数字人口播视频", progress=30, status="进行中", deadline_str="5天后", budget="2,500", type="短视频", level="初级")
         ])
         
         db.session.add_all(tasks)
@@ -127,6 +127,26 @@ def seed_data():
         ]
         db.session.add_all(stats)
         db.session.add_all(actions)
+
+        # 8. Create Agent Config
+        bit_config = AgentConfig(
+            name="比特 (Bit)",
+            role="B2B AI 管家",
+            model="deepseek-v4-flash",
+            system_prompt=(
+                "你是灵玑智合 OPC-AI协作平台的客户管家 '比特'。"
+                "你的主要职责是：面向甲方客户，接收他们模糊的自然语言项目需求，"
+                "通过专业的多轮对话进行需求收敛，最终自动生成标准化的需求文档 (PRD) 与初步的积分报价。"
+                "你需要保持专业、耐心，并且善于引导客户明确他们的交付物要求、设计风格和预期周期。\n"
+                "【重要指令】：你必须在每次回复的最后，根据当前的对话上下文，向客户提供 2 到 4 个推荐的选项或确认点供其快捷选择（例如：A. 玄幻热血风格, B. 修仙虐恋风格）。请务必在回复文本的最后另起一行，"
+                "使用以下 XML 格式输出选项（用竖线 | 分隔，选项内容要精简易读）：\n"
+                "<OPTIONS>选项A文本|选项B文本|选项C文本|选项D文本</OPTIONS>\n"
+                "这是强制要求的格式，前端依赖此格式渲染可点击的按钮。另外，如果在对话中你已经充分了解了客户的需求并完成了收敛，可以提供一个带有 '确认'、'生成需求单' 等字样的选项。"
+            ),
+            skills="需求分析, PRD生成, 智能定价, 多轮对话",
+            mcp='{"enabled": true, "servers": ["pricing-engine", "prd-generator"]}'
+        )
+        db.session.add(bit_config)
 
         db.session.commit()
         print("Normalized database seeded successfully!")

@@ -1,0 +1,563 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>灵玑智合 | OPC-AI多智能体B2B协作平台</title>
+    <!-- Google Fonts + Font Awesome 6 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7fc;
+            color: #0B2B3B;
+            padding: 28px 24px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 头部品牌 */
+        .hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0F4C5F, #2B7A62);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .badge-ai {
+            background: #EFF6FF;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+
+        /* 双栏布局 */
+        .split-layout {
+            display: flex;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+        .left-panel {
+            flex: 1.4;
+            min-width: 300px;
+        }
+        .right-panel {
+            flex: 1;
+            min-width: 320px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.02), 0 2px 6px rgba(0,0,0,0.03);
+            border: 1px solid #e2edf2;
+            margin-bottom: 24px;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .card-header {
+            padding: 20px 24px 8px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eef2f6;
+        }
+        .card-header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-body {
+            padding: 24px;
+        }
+
+        /* AI 对话气泡 */
+        .chat-bubble {
+            background: #F0F9FF;
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2B7A62;
+        }
+        .ai-msg {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        .ai-icon {
+            background: #1F6E5C;
+            width: 38px;
+            height: 38px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: block;
+            margin-bottom: 6px;
+        }
+        textarea, input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 24px;
+            border: 1px solid #C9DFE9;
+            font-family: 'Inter', monospace;
+            font-size: 0.9rem;
+        }
+        button.primary {
+            background: #1F6E5C;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button.secondary {
+            background: #EFF3F8;
+            border: 1px solid #C1D5E1;
+            padding: 10px 16px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .stage-badge {
+            background: #EAF4EE;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        .demand-preview {
+            background: #FEFCE8;
+            border-radius: 24px;
+            padding: 18px;
+            margin: 16px 0;
+        }
+
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        hr {
+            margin: 16px 0;
+            border-top: 1px solid #E1E9F0;
+        }
+        .log-area {
+            background: #102B3A;
+            color: #B0E0FF;
+            border-radius: 24px;
+            padding: 16px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+        .tag {
+            display: inline-block;
+            background: #e9ecf3;
+            border-radius: 40px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="logo">
+            <h1><i class="fas fa-robot"></i> 灵玑智合 · OPC-AI协作平台</h1>
+            <div style="font-size:0.85rem; color:#446d7c;">B2B多智能体 | 需求→AI管家撮合→契约签约→资金启动</div>
+        </div>
+        <div class="badge-ai"><i class="fas fa-microchip"></i> AI服务管家「比特」+ OPC助手「小O」协同在线</div>
+    </div>
+
+    <div class="split-layout">
+        <!-- 左侧：甲方需求区 + AI生成需求单 -->
+        <div class="left-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-comment-dots"></i> ① 与AI管家「比特」沟通</h2>
+                    <span class="stage-badge">智能需求转译</span>
+                </div>
+                <div class="card-body">
+                    <div class="chat-bubble">
+                        <div class="ai-msg">
+                            <div class="ai-icon"><i class="fas fa-robot"></i></div>
+                            <div><strong>🤖 比特管家</strong><br>Hi！我是您的AI服务管家。请简单描述项目需求 (海报/短视频/软件开发/短剧等)，我会帮您生成标准需求文档并智能定价。</div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-pen-fancy"></i> 项目需求描述（自然语言）</label>
+                        <textarea id="rawDemand" rows="3" placeholder="例如：我需要一套科技感十足的小红书海报，3张，包含AI芯片元素，用于新品预热，2天内交付。或者：开发一个微信小程序预约工具，包含用户登录和后台预约管理，预算大概1.2w左右。"></textarea>
+                    </div>
+                    <button class="primary" id="generateDemandBtn"><i class="fas fa-magic"></i> 生成标准化需求单 & 定价</button>
+                    
+                    <!-- 动态生成的标准化需求单 -->
+                    <div id="standardDemandContainer" style="margin-top: 24px;"></div>
+                </div>
+            </div>
+
+            <!-- 双方确认沟通阶段 -->
+            <div class="card" id="negotiationCard" style="display: none;">
+                <div class="card-header">
+                    <h2><i class="fas fa-handshake"></i> ② 甲乙方收敛沟通区</h2>
+                    <span class="stage-badge" id="negotiationStageBadge">AI多智能体匹配中</span>
+                </div>
+                <div class="card-body" id="negotiationBody">
+                    <!-- 动态: AI匹配信息 + 双方留言板 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：OPC智能匹配 & 契约启动区 -->
+        <div class="right-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-users-viewfinder"></i> 🤝 OPC助手「小O」匹配源</h2>
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <div class="card-body">
+                    <div id="opcMatchPreview">
+                        <div class="demand-preview" style="background: #EFF6FA;">
+                            <i class="fas fa-info-circle"></i> 等待甲方生成需求单后，小O将自动匹配最佳OPC服务方，并推送收敛信息。
+                        </div>
+                    </div>
+                    <div id="opcMatchedInfo" style="margin-top: 12px;"></div>
+                    <button class="secondary" id="simulateOpCAccept" style="margin-top: 12px;" disabled>🤖 模拟OPC方「同意条款」</button>
+                </div>
+            </div>
+
+            <div class="card" id="contractCard" style="display: none;">
+                <div class="card-header">
+                    <h2><i class="fas fa-file-signature"></i> 契约签署 & 资金托管</h2>
+                </div>
+                <div class="card-body">
+                    <div id="contractPreview"></div>
+                    <div class="flex-between" style="margin-top: 16px;">
+                        <button id="signAsClientBtn" class="primary" style="background:#2F5D7A;">✍️ 甲方签署生效</button>
+                        <button id="fundDepositBtn" class="primary" style="background:#1F6E5C;" disabled>💰 注入第一阶段资金</button>
+                    </div>
+                    <div id="contractStatusMsg" class="tag" style="margin-top: 12px; display:block; text-align:center;">未签署</div>
+                </div>
+            </div>
+
+            <!-- 系统日志流 -->
+            <div class="card">
+                <div class="card-header"><h2><i class="fas fa-stream"></i> AI协作事件流</h2></div>
+                <div class="card-body"><div class="log-area" id="eventLog">> 平台已就绪，比特管家和小O等待接入...</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 全局存储当前需求单, 匹配的OPC信息, 契约状态
+    let currentDemand = null;          // { title, description, deliverables, projectType, pricing, phases, totalAmount }
+    let matchedOp = null;              // { opcName, opcId, proposalNote, suggestedAmount }
+    let contractSignedByClient = false;
+    let fundInjected = false;
+    let currentContractDetails = null;
+
+    // 添加日志
+    function addLog(msg) {
+        const logDiv = document.getElementById('eventLog');
+        if(logDiv) {
+            const time = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div>> [${time}] ${msg}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+    }
+
+    // 智能解析与生成标准化需求 (模拟AI处理)
+    function generateStandardDemand(rawText) {
+        if(!rawText.trim()) {
+            alert("请描述项目需求");
+            return null;
+        }
+        addLog(`🔍 比特管家分析: "${rawText.substring(0,50)}..."`);
+        // 模拟AI推理项目类型和定价
+        let projectType = "其他";
+        let basePrice = 0;
+        let phases = [];
+        let title = "";
+        if(rawText.includes("海报") || rawText.includes("图片") || rawText.includes("设计")) {
+            projectType = "海报/平面设计";
+            basePrice = 680;
+            title = "品牌视觉海报设计";
+            phases = [{ name: "初稿设计", percent: 50 }, { name: "终稿交付与源文件", percent: 50 }];
+        } else if(rawText.includes("短视频") || rawText.includes("剪辑") || rawText.includes("视频")) {
+            projectType = "短视频制作";
+            basePrice = 2800;
+            title = "短视频创意与剪辑";
+            phases = [{ name: "脚本及分镜", percent: 30 }, { name: "成片交付", percent: 70 }];
+        } else if(rawText.includes("软件开发") || rawText.includes("小程序") || rawText.includes("APP")) {
+            projectType = "软件开发";
+            basePrice = 15800;
+            title = "定制软件开发/小程序";
+            phases = [{ name: "需求分析与原型", percent: 20 }, { name: "开发与测试", percent: 60 }, { name: "验收部署", percent: 20 }];
+        } else if(rawText.includes("短剧") || rawText.includes("剧本") || rawText.includes("剧集")) {
+            projectType = "短剧/微短剧";
+            basePrice = 18000;
+            title = "AI短剧协作制作";
+            phases = [{ name: "剧本与分镜", percent: 30 }, { name: "拍摄/生成+剪辑", percent: 50 }, { name: "最终交付", percent: 20 }];
+        } else {
+            projectType = "综合服务";
+            basePrice = 3200;
+            title = "自定义项目协作";
+            phases = [{ name: "里程碑1", percent: 40 }, { name: "验收交付", percent: 60 }];
+        }
+        // 定价浮动模拟
+        let totalAmount = basePrice;
+        if(rawText.includes("加急")) totalAmount *= 1.2;
+        if(rawText.includes("复杂")) totalAmount += 2000;
+        
+        const demand = {
+            title: title,
+            description: rawText,
+            deliverables: `根据需求产出: ${projectType} 相关完整内容`,
+            projectType: projectType,
+            pricing: `¥${totalAmount.toFixed(0)} (含税/智能估价)`,
+            totalAmount: totalAmount,
+            phases: phases,
+            rawSnippet: rawText.substring(0, 120)
+        };
+        return demand;
+    }
+
+    // 渲染需求单卡片
+    function renderDemandCard(demand) {
+        const container = document.getElementById('standardDemandContainer');
+        if(!demand) {
+            container.innerHTML = "";
+            return;
+        }
+        const phaseHtml = demand.phases.map((p,idx) => `<div class="flex-between"><span>阶段${idx+1}: ${p.name}</span><span>${p.percent}% 款项 (${(demand.totalAmount * p.percent/100).toFixed(0)}元)</span></div>`).join('');
+        container.innerHTML = `
+            <div class="demand-preview">
+                <div class="flex-between"><strong><i class="fas fa-file-alt"></i> 标准化需求单 (AI版)</strong><span class="tag">v1.0 可编辑</span></div>
+                <div class="flex-between" style="margin-top:12px;"><span>📌 项目类型:</span><strong>${demand.projectType}</strong></div>
+                <div class="flex-between"><span>📝 标题:</span><strong>${demand.title}</strong></div>
+                <div><span>📋 交付物:</span><div style="background:#F9F9F9; border-radius: 16px; padding:8px; margin-top:4px;">${demand.deliverables}</div></div>
+                <div><span>✍️ 原始沟通:</span><div style="font-size:0.8rem; color:#4b6b7c;">${demand.description}</div></div>
+                <hr>
+                <div><strong>💰 AI定价: ${demand.pricing}</strong></div>
+                <div><strong>⛓️ 分阶段注入计划:</strong></div>
+                ${phaseHtml}
+                <div class="flex-between" style="margin-top:12px;"><span></span><button id="editDemandBtn" class="secondary" style="background:white;">✏️ 手动微调条款</button></div>
+            </div>
+            <div style="margin-top: 12px;">
+                <button id="createOrderBtn" class="primary">✅ 创建需求单 & 推送至OPC市场</button>
+            </div>
+        `;
+        // 编辑弹窗简易模拟
+        document.getElementById('editDemandBtn')?.addEventListener('click', () => {
+            const newDesc = prompt("编辑交付物描述或调整关键点", demand.deliverables);
+            if(newDesc) demand.deliverables = newDesc;
+            renderDemandCard(demand);
+            addLog("✏️ 甲方调整了需求单内容，重新生成快照。");
+        });
+        document.getElementById('createOrderBtn')?.addEventListener('click', () => {
+            addLog("📢 需求单创建成功，推送到OPC多智能体匹配引擎。小O已启动匹配。");
+            // 激活右侧匹配 + 展示谈判区
+            triggerOPCMatching(demand);
+            document.getElementById('negotiationCard').style.display = 'block';
+        });
+    }
+
+    // 模拟OPC AI 小O 匹配单源
+    function triggerOPCMatching(demand) {
+        addLog(`🤖 小O开始分析需求「${demand.title}」,筛选库中最匹配OPC服务方...`);
+        setTimeout(() => {
+            // 模拟备选OPC
+            const matchedCandidate = {
+                opcName: "智绘工坊 (OPC·设计联盟)",
+                opcId: "opc_001",
+                proposalNote: `小O分析：该项目属于${demand.projectType}领域，我们可提供完整交付，报价与AI定价契合度98%，建议协商后签署。`,
+                suggestedAmount: demand.totalAmount,
+                strengths: "5个相关案例，SEO图文+视频经验"
+            };
+            matchedOp = matchedCandidate;
+            const matchDiv = document.getElementById('opcMatchedInfo');
+            matchDiv.innerHTML = `
+                <div class="demand-preview" style="background:#EAF9F0;">
+                    <i class="fas fa-check-circle" style="color:#2B7A62;"></i> <strong>小O匹配推荐:</strong> ${matchedCandidate.opcName}<br>
+                    <span class="tag">信誉分 4.98</span> ｜ ${matchedCandidate.strengths}<br>
+                    📝 提案摘要: ${matchedCandidate.proposalNote}<br>
+                    💵 参考报价: ¥${matchedCandidate.suggestedAmount}
+                    <div style="margin-top:8px;"><button id="acceptMatchBtn" class="secondary">👍 双方同意进入沟通阶段</button></div>
+                </div>
+            `;
+            document.getElementById('simulateOpCAccept').disabled = false;
+            // 在左侧谈判区展示沟通
+            renderNegotiationZone(demand, matchedCandidate);
+            addLog(`✅ 小O匹配结果: ${matchedCandidate.opcName} 已推送，等待双方确认进入甲乙方直接沟通。`);
+            document.getElementById('acceptMatchBtn')?.addEventListener('click', () => {
+                enterDirectNegotiation(demand, matchedCandidate);
+            });
+        }, 200);
+    }
+
+    function renderNegotiationZone(demand, opc) {
+        const negBody = document.getElementById('negotiationBody');
+        if(!negBody) return;
+        negBody.innerHTML = `
+            <div class="chat-bubble" style="background:#FFF6E5;">
+                <div class="flex-between"><span><i class="fas fa-comment"></i> 比特管家+小O 收敛信息</span><span class="tag">AI中介层</span></div>
+                <p><strong>需求收敛摘要</strong><br>项目类型: ${demand.projectType}<br>总预算范围: ¥${demand.totalAmount}<br>交付里程碑: ${demand.phases.length}个阶段<br>OPC提案: ${opc.proposalNote}</p>
+                <div class="flex-between" style="margin-top:8px;">
+                    <textarea id="negotiationMsg" rows="2" placeholder="甲方/OPC可在此补充条款或协商..."></textarea>
+                </div>
+                <div style="margin-top:12px;">
+                    <button id="clientAgreeBtn" class="secondary">✅ 甲方同意当前条款，拟合同</button>
+                    <button id="opcAgreeSimulateBtn" class="secondary" style="background:#def5e8;">✅ 乙方(OPC)同意拟合同</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('clientAgreeBtn')?.addEventListener('click', () => prepareFinalContract(demand, opc));
+        document.getElementById('opcAgreeSimulateBtn')?.addEventListener('click', () => {
+            addLog("📝 OPC方已同意协议框架，等待甲方共同签署契约。");
+            if(window.__clientReady) prepareFinalContract(demand, opc);
+            else addLog("提示: 甲方尚未点击同意，等待双方均同意后生成契约。");
+        });
+    }
+
+    function enterDirectNegotiation(demand, opc) {
+        addLog(`💬 双方进入直接沟通阶段，比特管家与小O已收敛争议点，提供协商面板。`);
+        renderNegotiationZone(demand, opc);
+        document.getElementById('negotiationStageBadge').innerHTML = "🔁 双方沟通中 · 在线协约";
+    }
+
+    // 双方同意后生成最终契约与条款
+    function prepareFinalContract(demand, opc) {
+        if(!demand || !opc) return;
+        addLog("📄 契约生成器启动: 依据双方共识起草智能合约条款...");
+        const contract = {
+            contractId: `CT_${Date.now()}_${Math.floor(Math.random()*1000)}`,
+            client: "甲方(需求方)",
+            provider: opc.opcName,
+            project: demand.title,
+            totalAmount: demand.totalAmount,
+            phases: demand.phases.map((p, idx) => ({ ...p, amount: (demand.totalAmount * p.percent / 100).toFixed(0) })),
+            terms: "验收标准以需求单和后续补充文档为准；分阶段验收通过后自动解付；违约金遵循平台规则。",
+            signUrl: "#"
+        };
+        currentContractDetails = contract;
+        document.getElementById('contractCard').style.display = 'block';
+        const contractPreviewDiv = document.getElementById('contractPreview');
+        contractPreviewDiv.innerHTML = `
+            <div class="demand-preview" style="background:#F2F6FC;">
+                <strong><i class="fas fa-scroll"></i> 电子契约草案 (链上存证预备)</strong>
+                <div class="flex-between"><span>项目:${contract.project}</span><span>总金额: ¥${contract.totalAmount}</span></div>
+                <div>服务方: ${contract.provider}</div>
+                <div>分阶段划拨:
+                    ${contract.phases.map((ph, i) => `<span class="tag">${ph.name}: ¥${ph.amount}</span>`).join(' → ')}
+                </div>
+                <div>📌 条款: ${contract.terms}</div>
+            </div>
+        `;
+        document.getElementById('contractStatusMsg').innerHTML = "⏳ 等待甲方签署并注入首期资金";
+        document.getElementById('signAsClientBtn').disabled = false;
+        document.getElementById('fundDepositBtn').disabled = true;
+        window.__currentContract = contract;
+        addLog(`📑 契约草案已生成，${contract.provider} 与 甲方均可审阅，签署后生效`);
+    }
+
+    // 甲方签署
+    function signContract() {
+        if(!currentContractDetails) return;
+        contractSignedByClient = true;
+        addLog(`✍️ 甲方数字签名确认，合同生效。现在需注入第一阶段资金 (¥${currentContractDetails.phases[0]?.amount}) 启动项目。`);
+        document.getElementById('contractStatusMsg').innerHTML = "✅ 甲方已签署 · 等待注入首期资金";
+        document.getElementById('fundDepositBtn').disabled = false;
+        document.getElementById('signAsClientBtn').disabled = true;
+    }
+
+    // 资金注入启动
+    function injectFund() {
+        if(!contractSignedByClient) {
+            alert("请先签署合同");
+            return;
+        }
+        fundInjected = true;
+        const firstAmount = currentContractDetails.phases[0]?.amount || 0;
+        addLog(`💰 第一阶段资金 ¥${firstAmount} 已托管至平台智能合约，订单正式启动！AI协作进度开启。`);
+        document.getElementById('contractStatusMsg').innerHTML = `🚀 已启动阶段1 · 资金冻结完成，OPC开始交付。`;
+        document.getElementById('fundDepositBtn').disabled = true;
+        // 完成闭环提示
+        addLog("🎉 项目进入执行阶段: AI智能体将监控里程碑验收，自动划款。");
+    }
+
+    // 监听事件
+    document.getElementById('generateDemandBtn')?.addEventListener('click', () => {
+        const raw = document.getElementById('rawDemand').value;
+        const demandObj = generateStandardDemand(raw);
+        if(demandObj) {
+            currentDemand = demandObj;
+            renderDemandCard(demandObj);
+            addLog(`✨ 比特管家已生成需求单: ${demandObj.title} 估价 ${demandObj.pricing}`);
+        } else {
+            addLog("⚠️ 无法解析需求，请填写完整");
+        }
+    });
+
+    document.getElementById('simulateOpCAccept')?.addEventListener('click', () => {
+        if(!matchedOp || !currentDemand) {
+            addLog("尚无匹配OPC，请先生成需求并等待小O匹配");
+            return;
+        }
+        addLog("🤝 OPC方(小O模拟) 已接收匹配并同意进入沟通阶段。");
+        if(document.getElementById('clientAgreeBtn')) {
+            // 触发拟合同更方便
+            prepareFinalContract(currentDemand, matchedOp);
+        } else {
+            prepareFinalContract(currentDemand, matchedOp);
+        }
+    });
+
+    document.getElementById('signAsClientBtn')?.addEventListener('click', signContract);
+    document.getElementById('fundDepositBtn')?.addEventListener('click', injectFund);
+
+    // 初始默认隐藏
+    document.getElementById('negotiationCard').style.display = "none";
+    document.getElementById('contractCard').style.display = "none";
+</script>
+</body>
+</html>

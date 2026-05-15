@@ -8,17 +8,6 @@ interface BusinessCenterPageProps {
 
 const businessServices = [
   {
-    id: 3,
-    title: "我的OPC",
-    subtitle: "城市级内容生产线",
-    icon: "🎨",
-    banner: "linear-gradient(135deg, #FD79A8, #FDCB6E)",
-    desc: "AI驱动的内容批量生产平台。从文案、图片到视频，一站式内容生产，支持多平台一键分发。",
-    status: "active",
-    label: "已上线",
-    features: ["AI写作", "AI绘图", "视频制作", "多平台分发"],
-  },
-  {
     id: 4,
     title: "人才孵化器",
     subtitle: "超级个体成长计划",

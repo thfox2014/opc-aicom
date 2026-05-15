@@ -204,9 +204,9 @@ export default function CommunityPage({ showToast }: CommunityPageProps) {
         </div>
 
         {communityTab === "forum" ? (
-          <div className="community-layout">
-          {/* Left: Post Feed */}
-          <div>
+          <div className="community-layout" style={{ gridTemplateColumns: "1fr" }}>
+          {/* Main: Post Feed */}
+          <div style={{ width: "100%", paddingRight: 20 }}>
             {/* Filter bar */}
             <div className="filter-bar">
               {hotTags.map((tag) => (
@@ -220,137 +220,82 @@ export default function CommunityPage({ showToast }: CommunityPageProps) {
               ))}
             </div>
 
-            {/* Post list */}
-            {postList.map((post) => (
-              <div key={post.id} className="post-card">
-                <div className="post-header">
-                  <div
-                    className="post-avatar"
-                    style={{ background: post.avatar }}
-                  >
-                    {post.author[0]}
+            {/* Kickstarter-style Project Grid */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 24, marginTop: 16 }}>
+              {postList.map((post) => (
+                <div key={post.id} style={{
+                  background: "#FFFFFF",
+                  borderRadius: 16,
+                  border: "1px solid #E2E8F0",
+                  overflow: "hidden",
+                  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
+                  transition: "transform 0.2s, box-shadow 0.2s",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column"
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-4px)";
+                  e.currentTarget.style.boxShadow = "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "none";
+                  e.currentTarget.style.boxShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)";
+                }}>
+                  {/* Cover Image Placeholder */}
+                  <div style={{ height: 180, background: "linear-gradient(135deg, #F1F5F9 0%, #E2E8F0 100%)", position: "relative" }}>
+                    <div style={{ position: "absolute", bottom: 12, right: 12, background: "#10B981", color: "white", padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: "bold" }}>
+                      筹备中 / 热议
+                    </div>
                   </div>
-                  <div>
-                    <div className="post-author">{post.author}</div>
-                    <div className="post-meta">
-                      <span>{post.role}</span>
-                      <span>·</span>
-                      <span>{post.time}</span>
-                      {post.badge && (
-                        <span className="post-badge">{post.badge}</span>
-                      )}
+                  
+                  {/* Content Area */}
+                  <div style={{ padding: 20, flex: 1, display: "flex", flexDirection: "column" }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
+                      <div style={{ width: 40, height: 40, borderRadius: "50%", background: post.avatar, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 18, flexShrink: 0 }}>
+                        {post.author[0]}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <h3 style={{ margin: "0 0 4px 0", fontSize: 16, color: "#0F172A", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                          {post.title}
+                        </h3>
+                        <p style={{ margin: 0, fontSize: 13, color: "#64748B" }}>by {post.author}</p>
+                      </div>
+                      <button style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer", padding: 4 }}>
+                        <i className="far fa-bookmark"></i>
+                      </button>
+                    </div>
+                    
+                    <p style={{ margin: "0 0 16px 0", fontSize: 14, color: "#475569", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", flex: 1 }}>
+                      {post.excerpt}
+                    </p>
+                    
+                    <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+                      {post.tags.map(tag => (
+                        <span key={tag} style={{ background: "#F1F5F9", color: "#475569", padding: "2px 8px", borderRadius: 4, fontSize: 12 }}>
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    
+                    <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid #F1F5F9", display: "flex", justifyContent: "space-between", alignItems: "center", color: "#64748B", fontSize: 13 }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <i className="far fa-clock"></i> {post.time}
+                      </span>
+                      <div style={{ display: "flex", gap: 12 }}>
+                        <span onClick={(e) => { e.stopPropagation(); toggleLike(post.id); }} style={{ cursor: "pointer", color: post.liked ? "#EF4444" : "inherit" }}>
+                          <i className={`${post.liked ? "fas" : "far"} fa-heart`}></i> {post.likes}
+                        </span>
+                        <span><i className="far fa-comment"></i> {post.comments}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <div className="post-title">{post.title}</div>
-                <div className="post-excerpt">{post.excerpt}</div>
-                <div className="post-tags">
-                  {post.tags.map((tag) => (
-                    <span key={tag} className="post-tag highlight">{tag}</span>
-                  ))}
-                </div>
-                <div className="post-actions">
-                  <span
-                    className={`post-action ${post.liked ? "liked" : ""}`}
-                    onClick={() => toggleLike(post.id)}
-                  >
-                    {post.liked ? "❤️" : "🤍"} {post.likes}
-                  </span>
-                  <span className="post-action">💬 {post.comments}</span>
-                  <span className="post-action">🔗 {post.shares}</span>
-                  <span className="post-action" onClick={() => showToast("已收藏该帖子", "info")}>🔖 收藏</span>
-                  <span className="post-action" onClick={() => showToast("+5 社区积分（贡献值）", "success")}>🎁 打赏</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Right Sidebar */}
-          <div>
-            {/* 积分获取指南 */}
-            <div className="card" style={{ marginBottom: 20 }}>
-              <div className="card-header">
-                <h3>💎 积分获取指南</h3>
-              </div>
-              <div className="card-body" style={{ padding: "16px 20px" }}>
-                <div className="points-history-item" style={{ padding: "8px 0" }}>
-                  <div className="points-history-icon" style={{ background: "rgba(108,92,231,0.1)" }}>📝</div>
-                  <div className="points-history-detail">
-                    <div className="points-history-action">发布帖子</div>
-                    <div className="points-history-time">+20 积分/篇</div>
-                  </div>
-                </div>
-                <div className="points-history-item" style={{ padding: "8px 0" }}>
-                  <div className="points-history-icon" style={{ background: "rgba(0,206,201,0.1)" }}>💬</div>
-                  <div className="points-history-detail">
-                    <div className="points-history-action">评论/回复</div>
-                    <div className="points-history-time">+5 积分/条</div>
-                  </div>
-                </div>
-                <div className="points-history-item" style={{ padding: "8px 0" }}>
-                  <div className="points-history-icon" style={{ background: "rgba(253,121,168,0.1)" }}>👍</div>
-                  <div className="points-history-detail">
-                    <div className="points-history-action">被点赞/收藏</div>
-                    <div className="points-history-time">+3 积分/次</div>
-                  </div>
-                </div>
-                <div className="points-history-item" style={{ padding: "8px 0" }}>
-                  <div className="points-history-icon" style={{ background: "rgba(0,184,148,0.1)" }}>🎯</div>
-                  <div className="points-history-detail">
-                    <div className="points-history-action">完成任务</div>
-                    <div className="points-history-time">+50~500 积分</div>
-                  </div>
-                </div>
-                <div className="points-history-item" style={{ padding: "8px 0" }}>
-                  <div className="points-history-icon" style={{ background: "rgba(253,203,110,0.2)" }}>🏆</div>
-                  <div className="points-history-detail">
-                    <div className="points-history-action">精华帖/推荐</div>
-                    <div className="points-history-time">+200 积分</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 社区排行榜 */}
-            <div className="card" style={{ marginBottom: 20 }}>
-              <div className="card-header">
-                <h3>🏆 积分排行榜</h3>
-                <span className="section-link">查看全部 →</span>
-              </div>
-              <div className="card-body" style={{ padding: "12px 20px" }}>
-                {leaderboard.map((user) => (
-                  <div key={user.rank} className="leaderboard-item">
-                    <span className={`leaderboard-rank ${rankClass(user.rank)}`}>
-                      {user.rank === 1 ? "🥇" : user.rank === 2 ? "🥈" : user.rank === 3 ? "🥉" : `#${user.rank}`}
-                    </span>
-                    <div className="leaderboard-avatar" style={{ background: user.avatar }}>
-                      {user.name[0]}
-                    </div>
-                    <span className="leaderboard-name">{user.name}</span>
-                    <span className="leaderboard-points">{user.points.toLocaleString()}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 动态 */}
-            <div className="card">
-              <div className="card-header">
-                <h3>⚡ 社区动态</h3>
-              </div>
-              <div className="card-body" style={{ padding: "12px 20px" }}>
-                {activities.map((act, i) => (
-                  <div key={i} className="activity-item">
-                    <div className="activity-icon" style={{ background: act.bg }}>{act.icon}</div>
-                    <div className="activity-content">
-                      <div className="activity-text" dangerouslySetInnerHTML={{ __html: act.text }} />
-                      <div className="activity-time">{act.time}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
+
+
           </div>
         ) : (
           <EventsPage showToast={showToast} embedded />

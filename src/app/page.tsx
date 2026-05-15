@@ -12,6 +12,8 @@ import MyAgentPage from "@/components/MyAgentPage";
 import MyWorkflowPage from "@/components/MyWorkflowPage";
 import OPCWorkbenchPage from "@/components/OPCWorkbenchPage";
 import PointsMallPage from "@/components/PointsMallPage";
+import OPCContractPage from "@/components/OPCContractPage";
+import AIManagerChatPage from "@/components/AIManagerChatPage";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState("home");
@@ -36,6 +38,8 @@ export default function Home() {
         {activeTab === "my-workflow" && <MyWorkflowPage showToast={showToast} />}
         {activeTab === "opc-workbench" && <OPCWorkbenchPage showToast={showToast} onBack={() => setActiveTab("community")} />}
         {activeTab === "points-mall" && <PointsMallPage showToast={showToast} />}
+        {activeTab === "contract" && <OPCContractPage showToast={showToast} />}
+        {activeTab === "ai-manager" && <AIManagerChatPage showToast={showToast} />}
       </main>
 
       {toast && (

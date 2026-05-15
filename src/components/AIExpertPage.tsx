@@ -111,7 +111,7 @@ const recommendations = [
   { title: "RAG知识库架构设计", expert: "大模型应用架构师", status: "已完成", time: "1周前" },
 ];
 
-const ipResources = [
+const mockIPResources = [
   {
     id: 1,
     name: "皮卡丘 官方IP授权包",

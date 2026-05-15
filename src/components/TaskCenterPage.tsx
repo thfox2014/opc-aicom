@@ -18,7 +18,7 @@ interface TaskItem {
   deadline: string;
 }
 
-const filterTypes = ["全部", "设计", "开发", "内容创作", "运营", "咨询"];
+const filterTypes = ["全部", "平面设计", "UI/UX", "短视频", "软件开发", "短剧", "IP联名"];
 const filterLevels = ["全部", "初级", "中级", "高级"];
 
 export default function TaskCenterPage({ showToast }: TaskCenterPageProps) {
@@ -77,38 +77,10 @@ export default function TaskCenterPage({ showToast }: TaskCenterPageProps) {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon" style={{ background: "rgba(108,92,231,0.1)" }}>📋</div>
-          <div className="stat-value">156</div>
-          <div className="stat-label">进行中任务</div>
-          <div className="stat-change up">↑ 较上周 +23</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon" style={{ background: "rgba(0,206,201,0.1)" }}>✅</div>
-          <div className="stat-value">892</div>
-          <div className="stat-label">已完成任务</div>
-          <div className="stat-change up">↑ 完成率 94%</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon" style={{ background: "rgba(253,121,168,0.1)" }}>💰</div>
-          <div className="stat-value">¥286K</div>
-          <div className="stat-label">累计交易额</div>
-          <div className="stat-change up">↑ 较上月 +32%</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon" style={{ background: "rgba(0,184,148,0.1)" }}>👥</div>
-          <div className="stat-value">48</div>
-          <div className="stat-label">活跃服务商</div>
-          <div className="stat-change up">↑ 本月新增 12 人</div>
-        </div>
-      </div>
-
       {/* Filters */}
       <div className="content-area" style={{ paddingTop: 0 }}>
         <div className="filter-bar">
-          <span style={{ fontSize: 13, color: "#636E72", fontWeight: 500 }}>任务类型：</span>
+          <span style={{ fontSize: 13, color: "#636E72", fontWeight: 500 }}>项目类型：</span>
           {filterTypes.map((type) => (
             <button
               key={type}

@@ -13,6 +13,8 @@ const navItems = [
   { id: "tasks", icon: "📋", label: "任务中心", badge: "23", badgeType: "hot", section: "核心板块" },
   { id: "ai-expert", icon: "🤖", label: "AI资源", badge: "12", badgeType: "hot", section: "核心板块" },
   { id: "business", icon: "🎨", label: "服务中心", badge: "16", section: "核心板块" },
+  { id: "ai-manager", icon: "💬", label: "AI管家", badge: "智能", badgeType: "hot", section: "核心板块" },
+  { id: "contract", icon: "📝", label: "智能协议", section: "基础设施" },
   { id: "content-studio", icon: "🏢", label: "我的OPC", section: "基础设施" },
   { id: "my-agent", icon: "🤖", label: "我的智能体", section: "基础设施" },
   { id: "my-workflow", icon: "🔄", label: "我的工作流", section: "基础设施" },
@@ -31,31 +33,6 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
 
   return (
     <aside className="sidebar" style={{ width: isCollapsed ? 80 : 260, minWidth: isCollapsed ? 80 : 260, transition: "all 0.3s ease", position: "relative" }}>
-      {/* Toggle Button */}
-      <div 
-        onClick={() => setIsCollapsed(!isCollapsed)}
-        style={{
-          position: "absolute",
-          right: -12,
-          top: 32,
-          width: 24,
-          height: 24,
-          background: "#2A2B3C",
-          border: "1px solid #3E4059",
-          borderRadius: "50%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-          zIndex: 10,
-          color: "#A29BFE",
-          fontSize: 12,
-          boxShadow: "0 2px 4px rgba(0,0,0,0.2)"
-        }}
-      >
-        {isCollapsed ? "❯" : "❮"}
-      </div>
-
       <div className="sidebar-logo" style={{ padding: isCollapsed ? "24px 10px" : "24px 20px", textAlign: isCollapsed ? "center" : "left" }}>
         <h1 style={{ fontSize: isCollapsed ? 16 : 20 }}>{isCollapsed ? "AICom" : "OPC·AICom"}</h1>
         {!isCollapsed && <p>面向OPC的AI赋能协作平台</p>}
@@ -90,9 +67,46 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
         ))}
       </div>
 
-      {/* 用户信息 */}
-      <div style={{ padding: isCollapsed ? "16px 12px" : "12px 16px 16px", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: isCollapsed ? "center" : "flex-start" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      {/* Toggle Button */}
+      <div 
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        style={{
+          position: "absolute",
+          right: 0,
+          top: "50%",
+          transform: "translate(50%, -50%)",
+          width: 16,
+          height: 48,
+          background: "#2A2B3C",
+          border: "1px solid #3E4059",
+          borderRight: "none",
+          borderRadius: "8px 0 0 8px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          zIndex: 10,
+          color: "rgba(255,255,255,0.6)",
+          fontSize: 10,
+          boxShadow: "-2px 0 4px rgba(0,0,0,0.1)",
+          transition: "all 0.2s"
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.color = "rgba(255,255,255,0.9)";
+          e.currentTarget.style.background = "#3E4059";
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.color = "rgba(255,255,255,0.6)";
+          e.currentTarget.style.background = "#2A2B3C";
+        }}
+      >
+        <i className={`fas fa-chevron-${isCollapsed ? "right" : "left"}`} style={{ marginLeft: isCollapsed ? 0 : -4 }}></i>
+      </div>
+
+      {/* 用户信息与收起菜单按钮区域 */}
+      <div style={{ padding: isCollapsed ? "16px 12px" : "12px 16px 16px", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", flexDirection: "column", gap: 16 }}>
+        {/* 用户信息 */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: isCollapsed ? "center" : "flex-start" }}>
           <div
             title={isCollapsed ? "SuperBuilder" : undefined}
             style={{

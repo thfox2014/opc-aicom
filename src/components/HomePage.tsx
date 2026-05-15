@@ -90,6 +90,33 @@ export default function HomePage({ showToast }: HomePageProps) {
       </div>
 
       <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: "rgba(108,92,231,0.1)" }}>📋</div>
+          <div className="stat-value">156</div>
+          <div className="stat-label">进行中任务</div>
+          <div className="stat-change up">↑ 较上周 +23</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: "rgba(0,206,201,0.1)" }}>✅</div>
+          <div className="stat-value">892</div>
+          <div className="stat-label">已完成任务</div>
+          <div className="stat-change up">↑ 完成率 94%</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: "rgba(253,121,168,0.1)" }}>💰</div>
+          <div className="stat-value">¥286K</div>
+          <div className="stat-label">累计交易额</div>
+          <div className="stat-change up">↑ 较上月 +32%</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: "rgba(0,184,148,0.1)" }}>👥</div>
+          <div className="stat-value">48</div>
+          <div className="stat-label">活跃服务商</div>
+          <div className="stat-change up">↑ 本月新增 12 人</div>
+        </div>
+      </div>
+
+      <div className="stats-grid" style={{ marginTop: 24 }}>
         {stats.map((stat, i) => (
           <div key={i} className="stat-card">
             <div className="stat-icon" style={{ background: stat.bg }}>{stat.icon}</div>
