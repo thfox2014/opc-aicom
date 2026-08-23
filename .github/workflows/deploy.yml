@@ -1,0 +1,194 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [deploy]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: |
+            backend/go.sum
+            bitGateway/backend/go.sum
+
+      - name: Build backend
+        run: |
+          cd backend
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o opc-aicom-backend ./cmd/server/main.go
+
+      - name: Build BitGateway backend
+        run: |
+          cd bitGateway/backend
+          go test -race ./...
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bitgateway ./cmd/server
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            bitGateway/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: cd frontend && npm ci
+
+      - name: Install BitGateway frontend dependencies
+        run: cd bitGateway/frontend && npm ci
+
+      - name: Build frontend
+        run: cd frontend && npm run build
+        env:
+          VITE_MATRIX_HOMESERVER: https://www.bitbay.site/matrix
+
+      - name: Build admin
+        run: cd frontend && npm run build:admin
+        env:
+          VITE_MATRIX_HOMESERVER: https://www.bitbay.site/matrix
+          VITE_AI_GATEWAY_CONSOLE_URL: https://aigw.bitbay.site/
+
+      - name: Build BitGateway frontend
+        run: cd bitGateway/frontend && npm run build
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 8.217.143.228 >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Setup systemd service
+        run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            config/opc-aicom-backend.service root@8.217.143.228:/etc/systemd/system/opc-aicom-backend.service
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228 "systemctl daemon-reload"
+      - name: Deploy backend
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228"
+          # Preserve the existing production .env and only upsert email-related keys.
+          # Fail fast if the production env file is missing instead of recreating an empty one.
+          $SSH "test -f /opt/opc-aicom/backend/.env || { echo 'ERROR: /opt/opc-aicom/backend/.env is missing'; exit 1; }"
+          $SSH "cp /opt/opc-aicom/backend/.env /opt/opc-aicom/backend/.env.bak"
+          $SSH "
+            upsert_env() {
+              key=\"\$1\"
+              value=\"\$2\"
+              file=\"/opt/opc-aicom/backend/.env\"
+              if grep -q \"^\${key}=\" \"\$file\"; then
+                sed -i \"s|^\${key}=.*|\${key}=\${value}|\" \"\$file\"
+              else
+                printf '%s=%s\n' \"\$key\" \"\$value\" >> \"\$file\"
+              fi
+            }
+            upsert_env EMAIL_HOST '${{ secrets.EMAIL_HOST }}'
+            upsert_env EMAIL_PORT '${{ secrets.EMAIL_PORT }}'
+            upsert_env EMAIL_USERNAME '${{ secrets.EMAIL_USERNAME }}'
+            upsert_env EMAIL_PASSWORD '${{ secrets.EMAIL_PASSWORD }}'
+            upsert_env EMAIL_FROM '${{ secrets.EMAIL_FROM }}'
+            upsert_env FAKE_LOGIN_ENABLED '${{ secrets.FAKE_LOGIN_ENABLED }}'
+            upsert_env FAKE_LOGIN_PASSWORD '${{ secrets.FAKE_LOGIN_PASSWORD }}'
+          "
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            backend/opc-aicom-backend root@8.217.143.228:/opt/opc-aicom/backend/opc-aicom-backend.new
+          $SSH "
+            systemctl stop opc-aicom-backend || true
+            fuser -k 18081/tcp 2>/dev/null || true
+            sleep 2
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              if ! fuser 18081/tcp > /dev/null 2>&1; then
+                echo 'Port 18081 released'
+                break
+              fi
+              echo \"Waiting for port 18081 to be released... (\$i)\"
+              sleep 1
+            done
+            if fuser 18081/tcp > /dev/null 2>&1; then
+              echo 'ERROR: Port 18081 still in use after 10s'
+              ss -tlnp | grep 18081
+              exit 1
+            fi
+            mv /opt/opc-aicom/backend/opc-aicom-backend.new /opt/opc-aicom/backend/opc-aicom-backend
+            chmod +x /opt/opc-aicom/backend/opc-aicom-backend
+            systemctl start opc-aicom-backend || {
+              echo '=== BACKEND START FAILED ==='
+              systemctl status opc-aicom-backend --no-pager || true
+              echo '=== BACKEND JOURNAL LAST 50 LINES ==='
+              journalctl -u opc-aicom-backend -n 50 --no-pager || true
+              echo '=== LISTENING PORTS (18081) ==='
+              ss -tlnp | grep 18081 || true
+              exit 1
+            }
+          "
+
+      - name: Wait for backend healthy
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if $SSH "curl -sf -X POST http://127.0.0.1:18081/api/home/stats" > /dev/null 2>&1; then
+              echo 'Backend is healthy'
+              exit 0
+            fi
+            echo "Waiting for backend to be ready... ($i)"
+            sleep 1
+          done
+          echo 'Backend failed health check'
+          $SSH "systemctl status opc-aicom-backend --no-pager || true"
+          $SSH "journalctl -u opc-aicom-backend -n 80 --no-pager || true"
+          $SSH "ss -tlnp | grep 18081 || true"
+          exit 1
+
+      - name: Setup BitGateway systemd service
+        run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            bitGateway/scripts/bitgateway.service root@8.217.143.228:/etc/systemd/system/bitgateway.service
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228"
+          $SSH "
+            id bitgateway >/dev/null 2>&1 || useradd --system --home /opt/bitgateway --shell /sbin/nologin bitgateway
+            install -d -o bitgateway -g bitgateway /opt/bitgateway/bin /opt/bitgateway/frontend
+            systemctl daemon-reload
+          "
+
+      - name: Deploy frontend
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228"
+          $SSH "rm -rf /opt/opc-aicom/frontend/dist"
+          tar czf - -C frontend dist | $SSH "tar xzf - -C /opt/opc-aicom/frontend"
+          $SSH "nginx -s reload"
+
+      - name: Deploy admin
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228"
+          $SSH "rm -rf /opt/opc-aicom/frontend/dist-admin"
+          tar czf - -C frontend dist-admin | $SSH "tar xzf - -C /opt/opc-aicom/frontend"
+          $SSH "nginx -s reload"
+
+      - name: Deploy nginx config
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228"
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            nginx/conf.d/www.conf root@8.217.143.228:/etc/nginx/conf.d/www.conf
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            nginx/conf.d/admin.conf root@8.217.143.228:/etc/nginx/conf.d/admin.conf
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            nginx/conf.d/api.conf root@8.217.143.228:/etc/nginx/conf.d/api.conf
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            bitGateway/nginx/conf.d/gateway.conf root@8.217.143.228:/etc/nginx/conf.d/gateway.conf
+          $SSH "nginx -t && nginx -s reload"
+
+      - name: Final health check
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o IdentitiesOnly=yes root@8.217.143.228 \
+            "curl -sf -X POST http://127.0.0.1:18081/api/home/stats && curl -sf -X POST http://127.0.0.1:18081/v2/home/stats && echo 'V1 and V2 API both healthy'"
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

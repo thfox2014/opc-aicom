@@ -1,0 +1,86 @@
+name: Audit Production Legacy Communications
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-legacy-communication-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout audited source
+        uses: actions/checkout@v4
+        with:
+          ref: e04367ab019eb254ccf801621965905da92c7852
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: backend/go.sum
+
+      - name: Build read-only audit binary
+        run: |
+          cd backend
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+            go build -o legacy-communication-audit ./scripts/audit_legacy_communications
+
+      - name: Set up production SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/production_audit_key
+          chmod 600 ~/.ssh/production_audit_key
+          ssh-keyscan -H 8.217.143.228 >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Run read-only production audit
+        run: |
+          remote_binary="/tmp/legacy-communication-audit-${{ github.run_id }}"
+          scp -i ~/.ssh/production_audit_key \
+            -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            backend/legacy-communication-audit \
+            root@8.217.143.228:"$remote_binary"
+          ssh -i ~/.ssh/production_audit_key \
+            -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+            root@8.217.143.228 'bash -s' << EOF
+            set -euo pipefail
+            unit="legacy-communication-audit-${{ github.run_id }}"
+            unit_file="/run/systemd/system/\$unit.service"
+            chmod +x "$remote_binary"
+            cat > "\$unit_file" << SERVICE
+          [Unit]
+          Description=Read-only legacy communication audit
+          [Service]
+          Type=oneshot
+          EnvironmentFile=/opt/opc-aicom/backend/.env
+          WorkingDirectory=/opt/opc-aicom/backend
+          ExecStart=$remote_binary
+          SERVICE
+            systemctl daemon-reload
+            set +e
+            systemctl start "\$unit"
+            status=\$?
+            set -e
+            journalctl -u "\$unit" --no-pager -o cat
+            exit "\$status"
+          EOF
+
+      - name: Cleanup audit artifacts
+        if: always()
+        run: |
+          remote_binary="/tmp/legacy-communication-audit-${{ github.run_id }}"
+          unit="legacy-communication-audit-${{ github.run_id }}"
+          if [ -f ~/.ssh/production_audit_key ]; then
+            ssh -i ~/.ssh/production_audit_key \
+              -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+              root@8.217.143.228 \
+              "systemctl reset-failed '$unit' >/dev/null 2>&1 || true; \
+               rm -f '$remote_binary' '/run/systemd/system/$unit.service'; \
+               systemctl daemon-reload" || true
+          fi
+          rm -f ~/.ssh/production_audit_key

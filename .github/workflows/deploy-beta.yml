@@ -1,0 +1,141 @@
+name: Deploy to Beta
+
+# push 到 beta 分支自动部署到测试服 139.129.25.120
+# 流程：build backend + frontend → rsync 到测试服 → 重启服务
+
+on:
+  push:
+    branches: [beta]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: backend/go.sum
+
+      - name: Build backend
+        run: |
+          cd backend
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o opc-aicom-beta ./cmd/server/main.go
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: cd frontend && npm install
+
+      - name: Build frontend
+        run: cd frontend && npm run build
+        env:
+          VITE_MATRIX_HOMESERVER: https://www.bitbay.site/matrix
+
+      - name: Build admin
+        run: cd frontend && npm run build:admin
+        env:
+          VITE_MATRIX_HOMESERVER: https://www.bitbay.site/matrix
+
+      - name: Install ssh tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass rsync
+
+      - name: Deploy backend binary
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          sshpass -e scp -o StrictHostKeyChecking=no \
+            backend/opc-aicom-beta \
+            root@${{ secrets.BETA_HOST }}:/opt/opc-aicom/backend/opc-aicom-beta.new
+
+      - name: Deploy frontend
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          tar czf frontend-dist.tar.gz -C frontend dist
+          sshpass -e scp -o StrictHostKeyChecking=no \
+            frontend-dist.tar.gz \
+            root@${{ secrets.BETA_HOST }}:/tmp/frontend-dist.tar.gz
+          sshpass -e ssh -o StrictHostKeyChecking=no root@${{ secrets.BETA_HOST }} '
+            rm -rf /opt/opc-aicom/frontend/dist
+            tar xzf /tmp/frontend-dist.tar.gz -C /opt/opc-aicom/frontend
+            rm /tmp/frontend-dist.tar.gz
+          '
+
+      - name: Deploy admin
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          if [ -d frontend/dist-admin ]; then
+            tar czf frontend-admin.tar.gz -C frontend dist-admin
+            sshpass -e scp -o StrictHostKeyChecking=no \
+              frontend-admin.tar.gz \
+              root@${{ secrets.BETA_HOST }}:/tmp/frontend-admin.tar.gz
+            sshpass -e ssh -o StrictHostKeyChecking=no root@${{ secrets.BETA_HOST }} '
+              rm -rf /opt/opc-aicom/frontend/dist-admin
+              tar xzf /tmp/frontend-admin.tar.gz -C /opt/opc-aicom/frontend
+              rm /tmp/frontend-admin.tar.gz
+            '
+          fi
+
+      - name: Restart backend and reload nginx
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=no root@${{ secrets.BETA_HOST }} 'bash -s' << 'EOF'
+            set -euo pipefail
+            cd /opt/opc-aicom/backend
+
+            stamp=$(date +%Y%m%d%H%M%S)
+            rollback_file="opc-aicom-beta.rollback.$stamp"
+            if [ -f opc-aicom-beta ]; then
+              cp opc-aicom-beta "$rollback_file"
+            else
+              rollback_file=""
+            fi
+            rollback_backend() {
+              if [ -n "$rollback_file" ] && [ -f "$rollback_file" ]; then
+                cp "$rollback_file" opc-aicom-beta
+                chmod +x opc-aicom-beta
+                systemctl restart opc-aicom-beta || true
+              fi
+            }
+
+            mv opc-aicom-beta.new opc-aicom-beta
+            chmod +x opc-aicom-beta
+
+            override_dir=/etc/systemd/system/opc-aicom-beta.service.d
+            mkdir -p "$override_dir"
+            printf '[Service]\nWorkingDirectory=/opt/opc-aicom/backend\nExecStart=\nExecStart=/opt/opc-aicom/backend/opc-aicom-beta\nEnvironmentFile=/opt/opc-aicom/backend/.env\nEnvironment=COMMUNICATION_BASE_URL=https://beta.bitbay.site\n' \
+              > "$override_dir/runtime.conf"
+            systemctl daemon-reload
+            if ! systemctl restart opc-aicom-beta; then
+              rollback_backend
+              exit 1
+            fi
+
+            for i in $(seq 1 30); do
+              if curl -sf -X POST http://127.0.0.1:18081/api/home/stats \
+                -H 'Content-Type: application/json' -d '{}' >/dev/null; then
+                echo "Backend healthy"
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                systemctl status opc-aicom-beta --no-pager || true
+                journalctl -u opc-aicom-beta -n 80 --no-pager || true
+                rollback_backend
+                exit 1
+              fi
+              sleep 1
+            done
+
+            nginx -t && nginx -s reload
+            echo "Deploy complete"
+          EOF

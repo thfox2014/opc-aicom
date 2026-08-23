@@ -1,0 +1,175 @@
+name: Deploy Agent Service to Beta
+
+# 只发布独立 Agent 服务，不切换 opc-aicom 后端的 gateway 配置。
+# 后端切流需在 Beta 探针和人工验收通过后单独执行。
+on:
+  push:
+    branches: [beta]
+    paths:
+      - "services/agent-service/**"
+      - ".github/workflows/deploy-agent-beta.yml"
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.32.1 --activate
+
+      - name: Install and verify Agent service
+        working-directory: services/agent-service
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm test
+
+      - name: Package Agent service
+        run: |
+          tar czf agent-service-beta.tar.gz \
+            --exclude=.env \
+            --exclude=data \
+            -C services/agent-service .
+
+      - name: Install ssh tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+
+      - name: Upload Agent service package
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          sshpass -e scp -o StrictHostKeyChecking=no \
+            agent-service-beta.tar.gz \
+            root@${{ secrets.BETA_HOST }}:/tmp/agent-service-beta.tar.gz
+
+      - name: Activate Agent service on Beta
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=no root@${{ secrets.BETA_HOST }} 'bash -s' << 'EOF'
+            set -euo pipefail
+
+            root_dir=/opt/opc-aicom-agent-beta
+            release_dir="$root_dir/releases"
+            archive=/tmp/agent-service-beta.tar.gz
+            service_user=opc-aicom-agent
+
+            test -f "$root_dir/.env" || {
+              echo "Missing $root_dir/.env; provision Beta secrets before deployment" >&2
+              exit 1
+            }
+            for key in \
+              AGENT_SERVICE_TOKEN \
+              OPC_AICOM_INTERNAL_TOKEN \
+              DEEPSEEK_API_KEY \
+              DASHSCOPE_API_KEY \
+              VOICE_GATEWAY_TOKEN; do
+              grep -Eq "^${key}=.+$" "$root_dir/.env" || {
+                echo "Missing required Agent service setting: ${key}" >&2
+                exit 1
+              }
+            done
+            grep -Eq '^DATA_DIR=/opt/opc-aicom-agent-beta/data$' "$root_dir/.env" || {
+              echo "DATA_DIR must point to /opt/opc-aicom-agent-beta/data" >&2
+              exit 1
+            }
+
+            node_bin=$(command -v node || true)
+            test -n "$node_bin" || { echo "Node.js is not installed" >&2; exit 1; }
+            "$node_bin" -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 5)) process.exit(1)'
+
+            if ! id -u "$service_user" >/dev/null 2>&1; then
+              useradd --system --home-dir "$root_dir" --shell /usr/sbin/nologin "$service_user"
+            fi
+            install -d -o "$service_user" -g "$service_user" "$root_dir" "$release_dir" "$root_dir/data"
+            chown "$service_user:$service_user" "$root_dir/.env"
+            chmod 600 "$root_dir/.env"
+
+            stamp=$(date +%Y%m%d%H%M%S)
+            release="$release_dir/$stamp"
+            install -d -o "$service_user" -g "$service_user" "$release"
+            tar xzf "$archive" -C "$release"
+            rm -f "$archive"
+            chown -R "$service_user:$service_user" "$release"
+
+            previous=""
+            if [ -L "$root_dir/current" ]; then
+              previous=$(readlink -f "$root_dir/current")
+            fi
+            ln -sfn "$release" "$root_dir/current.next"
+            mv -Tf "$root_dir/current.next" "$root_dir/current"
+
+            printf '%s\n' \
+              '[Unit]' \
+              'Description=OPC AI Agent Service (Beta)' \
+              'Wants=network-online.target' \
+              'After=network-online.target' \
+              '' \
+              '[Service]' \
+              'Type=simple' \
+              "User=$service_user" \
+              "Group=$service_user" \
+              "WorkingDirectory=$root_dir/current" \
+              "EnvironmentFile=$root_dir/.env" \
+              'Environment=NODE_ENV=production' \
+              'Environment=HOST=127.0.0.1' \
+              'Environment=PORT=7110' \
+              "Environment=DATA_DIR=$root_dir/data" \
+              "Environment=DATABASE_PATH=$root_dir/data/agent.sqlite" \
+              "ExecStart=$node_bin $root_dir/current/node_modules/tsx/dist/cli.mjs src/server.ts" \
+              'Restart=always' \
+              'RestartSec=3' \
+              'NoNewPrivileges=true' \
+              'PrivateTmp=true' \
+              'ProtectHome=true' \
+              '' \
+              '[Install]' \
+              'WantedBy=multi-user.target' \
+              > /etc/systemd/system/opc-aicom-agent-beta.service
+
+            systemctl daemon-reload
+            systemctl enable opc-aicom-agent-beta
+
+            rollback() {
+              if [ -n "$previous" ] && [ -d "$previous" ]; then
+                ln -sfn "$previous" "$root_dir/current.next"
+                mv -Tf "$root_dir/current.next" "$root_dir/current"
+                systemctl restart opc-aicom-agent-beta || true
+              fi
+            }
+
+            if ! systemctl restart opc-aicom-agent-beta; then
+              rollback
+              systemctl status opc-aicom-agent-beta --no-pager || true
+              journalctl -u opc-aicom-agent-beta -n 80 --no-pager || true
+              exit 1
+            fi
+
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:7110/health >/dev/null && \
+                 curl -fsS http://127.0.0.1:7110/ready >/dev/null; then
+                echo "Agent service healthy on 7110"
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "Agent service health check failed; rolling back" >&2
+                systemctl status opc-aicom-agent-beta --no-pager || true
+                journalctl -u opc-aicom-agent-beta -n 80 --no-pager || true
+                rollback
+                exit 1
+              fi
+              sleep 1
+            done
+
+            find "$release_dir" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
+              | sort -nr | cut -d' ' -f2- | tail -n +4 | xargs -r rm -rf
+            echo "Agent service deployed; opc-aicom backend gateway was not changed"
+          EOF

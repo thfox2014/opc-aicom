@@ -1,0 +1,148 @@
+name: Deploy Agent Service to Production
+
+# The production Go deployment and the Agent service use separate release
+# directories. Keep this workflow tied to the same deploy branch so a new
+# private Agent (for example profile-resume-parser) cannot be omitted from
+# production when the backend starts calling it.
+on:
+  push:
+    branches: [deploy]
+    paths:
+      - "services/agent-service/**"
+      - ".github/workflows/deploy-agent-prod.yml"
+
+concurrency:
+  group: deploy-agent-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install and verify Agent service
+        working-directory: services/agent-service
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.32.1 --activate
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm test
+
+      - name: Package Agent service
+        run: |
+          tar czf agent-service-prod.tar.gz \
+            --exclude=.env \
+            --exclude=data \
+            -C services/agent-service .
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 8.217.143.228 >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload Agent service package
+        run: |
+          scp -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o IdentitiesOnly=yes \
+            agent-service-prod.tar.gz \
+            root@8.217.143.228:/tmp/agent-service-prod.tar.gz
+
+      - name: Activate Agent service release
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o IdentitiesOnly=yes \
+            root@8.217.143.228 'bash -s' << 'EOF'
+          set -euo pipefail
+
+          root_dir=/opt/opc-aicom-agent-prod
+          release_dir="$root_dir/releases"
+          archive=/tmp/agent-service-prod.tar.gz
+          service_user=opc-aicom-agent
+          container=opc-aicom-agent-prod
+
+          test -f "$root_dir/.env" || {
+            echo "Missing $root_dir/.env; refusing production Agent deployment" >&2
+            exit 1
+          }
+          test -L "$root_dir/current" || {
+            echo "Missing $root_dir/current; provision the production Agent service first" >&2
+            exit 1
+          }
+          command -v docker >/dev/null 2>&1 || {
+            echo "Docker is required for the production Agent service" >&2
+            exit 1
+          }
+          docker container inspect "$container" >/dev/null 2>&1 || {
+            echo "Missing Docker container: $container" >&2
+            exit 1
+          }
+
+          id -u "$service_user" >/dev/null 2>&1 || {
+            echo "Missing service user: $service_user" >&2
+            exit 1
+          }
+          install -d -o "$service_user" -g "$service_user" "$root_dir" "$release_dir"
+          chown "$service_user:$service_user" "$root_dir/.env"
+          chmod 600 "$root_dir/.env"
+
+          stamp=$(date +%Y%m%d%H%M%S)
+          release="$release_dir/$stamp"
+          install -d -o "$service_user" -g "$service_user" "$release"
+          tar xzf "$archive" -C "$release"
+          chown -R "$service_user:$service_user" "$release"
+          rm -f "$archive"
+
+          previous=$(readlink -f "$root_dir/current")
+          ln -sfn "$release" "$root_dir/current.next"
+          mv -Tf "$root_dir/current.next" "$root_dir/current"
+
+          rollback() {
+            echo "Agent service health check failed; rolling back to $previous" >&2
+            ln -sfn "$previous" "$root_dir/current.next"
+            mv -Tf "$root_dir/current.next" "$root_dir/current"
+            docker restart "$container" >/dev/null || true
+            exit 1
+          }
+
+          docker restart "$container" >/dev/null || rollback
+
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 5 http://127.0.0.1:7110/health >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              rollback
+            fi
+            sleep 1
+          done
+
+          service_token=$(sed -n 's/^AGENT_SERVICE_TOKEN=//p' "$root_dir/.env" | head -n 1)
+          test -n "$service_token" || {
+            echo "AGENT_SERVICE_TOKEN is missing from production Agent .env" >&2
+            rollback
+          }
+          catalog=$(curl -fsS --max-time 5 \
+            -H "Authorization: Bearer $service_token" \
+            http://127.0.0.1:7110/api/agents) || rollback
+          printf '%s' "$catalog" | grep -q 'profile-resume-parser' || {
+            echo "profile-resume-parser is not registered in the production Agent catalog" >&2
+            rollback
+          }
+
+          echo "Production Agent service is healthy and profile-resume-parser is registered"
+          EOF
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

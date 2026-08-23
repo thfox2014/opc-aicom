@@ -1,0 +1,142 @@
+name: Deploy PaddleOCR sidecar
+
+# 部署营业执照 OCR sidecar（services/paddleocr）到 beta 和正式环境。
+# beta 走 sshpass + BETA_PASS（与 deploy-beta.yml 一致）；正式走 SERVER_SSH_KEY（与 deploy-agent-prod.yml 一致）。
+# 容器监听 127.0.0.1:8090，仅由 opc-aicom 后端调用。
+on:
+  push:
+    branches: [beta, deploy]
+    paths:
+      - "services/paddleocr/**"
+      - ".github/workflows/deploy-paddleocr.yml"
+
+concurrency:
+  group: deploy-paddleocr
+  cancel-in-progress: false
+
+jobs:
+  deploy-beta:
+    if: github.ref == 'refs/heads/beta'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package PaddleOCR sidecar
+        run: |
+          tar czf paddleocr-sidecar.tar.gz \
+            --exclude=__pycache__ \
+            -C services/paddleocr .
+
+      - name: Install ssh tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+
+      - name: Upload PaddleOCR sidecar package to Beta
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          sshpass -e scp -o StrictHostKeyChecking=no \
+            paddleocr-sidecar.tar.gz \
+            root@${{ secrets.BETA_HOST }}:/tmp/paddleocr-sidecar.tar.gz
+
+      - name: Activate PaddleOCR sidecar on Beta
+        env:
+          SSHPASS: ${{ secrets.BETA_PASS }}
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=no root@${{ secrets.BETA_HOST }} 'bash -s' << 'EOF'
+            set -euo pipefail
+            root_dir=/opt/opc-aicom-paddleocr
+            archive=/tmp/paddleocr-sidecar.tar.gz
+            # Beta 的 8090 被其他项目（aiVideo）占用，sidecar 使用 8091
+            port=8091
+            install -d "$root_dir"
+            tar xzf "$archive" -C "$root_dir"
+            rm -f "$archive"
+            cd "$root_dir"
+
+            command -v docker >/dev/null 2>&1 || { echo "docker not installed on Beta" >&2; exit 1; }
+
+            docker rm -f bitbay-paddleocr >/dev/null 2>&1 || true
+            docker build -t bitbay-paddleocr:pp-structure-v3 .
+            mkdir -p "$root_dir/model-cache"
+            docker run -d --name bitbay-paddleocr --restart unless-stopped \
+              -p 127.0.0.1:${port}:${port} \
+              -e PADDLEOCR_HOST=0.0.0.0 \
+              -e PADDLEOCR_PORT=${port} \
+              -v "$root_dir/model-cache:/root/.paddlex" \
+              bitbay-paddleocr:pp-structure-v3
+
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:${port}/healthz >/dev/null 2>&1; then
+                echo "PaddleOCR sidecar healthy on Beta (port ${port})"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "PaddleOCR sidecar failed to become healthy on Beta" >&2
+            docker logs --tail 30 bitbay-paddleocr >&2 || true
+            exit 1
+          EOF
+
+  deploy-prod:
+    if: github.ref == 'refs/heads/deploy'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package PaddleOCR sidecar
+        run: |
+          tar czf paddleocr-sidecar.tar.gz \
+            --exclude=__pycache__ \
+            -C services/paddleocr .
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 8.217.143.228 >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload PaddleOCR sidecar package to Production
+        run: |
+          scp -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o IdentitiesOnly=yes \
+            paddleocr-sidecar.tar.gz \
+            root@8.217.143.228:/tmp/paddleocr-sidecar.tar.gz
+
+      - name: Activate PaddleOCR sidecar on Production
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o IdentitiesOnly=yes \
+            root@8.217.143.228 'bash -s' << 'EOF'
+            set -euo pipefail
+            root_dir=/opt/opc-aicom-paddleocr
+            archive=/tmp/paddleocr-sidecar.tar.gz
+            install -d "$root_dir"
+            tar xzf "$archive" -C "$root_dir"
+            rm -f "$archive"
+            cd "$root_dir"
+
+            command -v docker >/dev/null 2>&1 || { echo "docker not installed on Production" >&2; exit 1; }
+
+            docker rm -f bitbay-paddleocr >/dev/null 2>&1 || true
+            docker build -t bitbay-paddleocr:pp-structure-v3 .
+            mkdir -p "$root_dir/model-cache"
+            docker run -d --name bitbay-paddleocr --restart unless-stopped \
+              -p 127.0.0.1:8090:8090 \
+              -e PADDLEOCR_HOST=0.0.0.0 \
+              -v "$root_dir/model-cache:/root/.paddlex" \
+              bitbay-paddleocr:pp-structure-v3
+
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8090/healthz >/dev/null 2>&1; then
+                echo "PaddleOCR sidecar healthy on Production"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "PaddleOCR sidecar failed to become healthy on Production" >&2
+            docker logs --tail 30 bitbay-paddleocr >&2 || true
+            exit 1
+          EOF
